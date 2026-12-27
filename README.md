@@ -143,3 +143,18 @@ diagnosis (session, state, code, token exchange, or account read). It never
 displays or logs raw provider error descriptions, tokens, codes, or account
 payloads. Keep the same protected browser tab during the five-minute OAuth
 flow. A failed check does not enable broker execution or alter public paper mode.
+
+The automatic runner reports the latest run's own settled, win, loss, void,
+and hit-rate totals, independently of the retained (up to 200) session
+journal, which combines manual trials and all automatic runs. Each automatic
+run has a session-local sequence ID preserved across pause/resume. Clearing
+the retained journal leaves the latest run summary until a new run starts.
+
+### Reproducible historical research (27 December 2026)
+
+See [paper-only strategy research](research/option-digit/REPORT.md), the frozen
+protocol, offline replay, public-data fetcher and exact JSON results. Three
+disjoint R_100 blocks of 10,000 scored observations per rule. Fixed Match 5,
+trailing most-frequent and least-frequent digits all lost at the modeled
+payout. None qualifies for autonomous financial execution. No authenticated
+account connection or real/demo order was used in this research.

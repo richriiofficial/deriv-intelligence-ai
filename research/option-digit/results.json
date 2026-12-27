@@ -1,0 +1,480 @@
+{
+  "protocol_sha256": "4371dff64558de0624a623649eb48f4f93416950447fe5068df09832f350b070",
+  "symbol": "R_100",
+  "market": "Deriv public Options",
+  "hypothetical_gross_payouts": [
+    8.33,
+    8.0,
+    7.5
+  ],
+  "blocks": {
+    "24": {
+      "status": "OK",
+      "provenance": {
+        "rows": 11000,
+        "first_utc": "2026-12-24T05:53:22+00:00",
+        "last_utc": "2026-12-24T12:00:00+00:00",
+        "first_scored_utc": "2026-12-24T06:26:42+00:00",
+        "pip": 2,
+        "sha256": "37f65798c6ba3656521447803a6809406144c02ec5213f7340d1aa4a95942582"
+      },
+      "metrics": {
+        "fixed_5": {
+          "8.33": {
+            "n": 10000,
+            "wins": 956,
+            "losses": 9044,
+            "hit_rate_pct": 9.56,
+            "net_units": -2036.52,
+            "expectancy_units": -0.203652,
+            "profit_factor": 0.774821,
+            "max_drawdown_units": 2044.14,
+            "longest_loss_run": 88
+          },
+          "8.0": {
+            "n": 10000,
+            "wins": 956,
+            "losses": 9044,
+            "hit_rate_pct": 9.56,
+            "net_units": -2352.0,
+            "expectancy_units": -0.2352,
+            "profit_factor": 0.739938,
+            "max_drawdown_units": 2356.0,
+            "longest_loss_run": 88
+          },
+          "7.5": {
+            "n": 10000,
+            "wins": 956,
+            "losses": 9044,
+            "hit_rate_pct": 9.56,
+            "net_units": -2830.0,
+            "expectancy_units": -0.283,
+            "profit_factor": 0.687085,
+            "max_drawdown_units": 2833.5,
+            "longest_loss_run": 88
+          }
+        },
+        "most_frequent_1000": {
+          "8.33": {
+            "n": 10000,
+            "wins": 1024,
+            "losses": 8976,
+            "hit_rate_pct": 10.24,
+            "net_units": -1470.08,
+            "expectancy_units": -0.147008,
+            "profit_factor": 0.836221,
+            "max_drawdown_units": 1521.02,
+            "longest_loss_run": 69
+          },
+          "8.0": {
+            "n": 10000,
+            "wins": 1024,
+            "losses": 8976,
+            "hit_rate_pct": 10.24,
+            "net_units": -1808.0,
+            "expectancy_units": -0.1808,
+            "profit_factor": 0.798574,
+            "max_drawdown_units": 1853.0,
+            "longest_loss_run": 69
+          },
+          "7.5": {
+            "n": 10000,
+            "wins": 1024,
+            "losses": 8976,
+            "hit_rate_pct": 10.24,
+            "net_units": -2320.0,
+            "expectancy_units": -0.232,
+            "profit_factor": 0.741533,
+            "max_drawdown_units": 2359.5,
+            "longest_loss_run": 69
+          }
+        },
+        "least_frequent_1000": {
+          "8.33": {
+            "n": 10000,
+            "wins": 1021,
+            "losses": 8979,
+            "hit_rate_pct": 10.21,
+            "net_units": -1495.07,
+            "expectancy_units": -0.149507,
+            "profit_factor": 0.833493,
+            "max_drawdown_units": 1538.02,
+            "longest_loss_run": 60
+          },
+          "8.0": {
+            "n": 10000,
+            "wins": 1021,
+            "losses": 8979,
+            "hit_rate_pct": 10.21,
+            "net_units": -1832.0,
+            "expectancy_units": -0.1832,
+            "profit_factor": 0.795968,
+            "max_drawdown_units": 1870.0,
+            "longest_loss_run": 60
+          },
+          "7.5": {
+            "n": 10000,
+            "wins": 1021,
+            "losses": 8979,
+            "hit_rate_pct": 10.21,
+            "net_units": -2342.5,
+            "expectancy_units": -0.23425,
+            "profit_factor": 0.739113,
+            "max_drawdown_units": 2373.0,
+            "longest_loss_run": 60
+          }
+        }
+      }
+    },
+    "25": {
+      "status": "OK",
+      "provenance": {
+        "rows": 11000,
+        "first_utc": "2026-12-25T05:53:22+00:00",
+        "last_utc": "2026-12-25T12:00:00+00:00",
+        "first_scored_utc": "2026-12-25T06:26:42+00:00",
+        "pip": 2,
+        "sha256": "f10d6cfa7bec580755fc054afcc31e1f3ba40028086941d2dbe9a0a8946d02b6"
+      },
+      "metrics": {
+        "fixed_5": {
+          "8.33": {
+            "n": 10000,
+            "wins": 1011,
+            "losses": 8989,
+            "hit_rate_pct": 10.11,
+            "net_units": -1578.37,
+            "expectancy_units": -0.157837,
+            "profit_factor": 0.824411,
+            "max_drawdown_units": 1578.37,
+            "longest_loss_run": 76
+          },
+          "8.0": {
+            "n": 10000,
+            "wins": 1011,
+            "losses": 8989,
+            "hit_rate_pct": 10.11,
+            "net_units": -1912.0,
+            "expectancy_units": -0.1912,
+            "profit_factor": 0.787296,
+            "max_drawdown_units": 1912.0,
+            "longest_loss_run": 76
+          },
+          "7.5": {
+            "n": 10000,
+            "wins": 1011,
+            "losses": 8989,
+            "hit_rate_pct": 10.11,
+            "net_units": -2417.5,
+            "expectancy_units": -0.24175,
+            "profit_factor": 0.73106,
+            "max_drawdown_units": 2417.5,
+            "longest_loss_run": 76
+          }
+        },
+        "most_frequent_1000": {
+          "8.33": {
+            "n": 10000,
+            "wins": 987,
+            "losses": 9013,
+            "hit_rate_pct": 9.87,
+            "net_units": -1778.29,
+            "expectancy_units": -0.177829,
+            "profit_factor": 0.802697,
+            "max_drawdown_units": 1798.92,
+            "longest_loss_run": 51
+          },
+          "8.0": {
+            "n": 10000,
+            "wins": 987,
+            "losses": 9013,
+            "hit_rate_pct": 9.87,
+            "net_units": -2104.0,
+            "expectancy_units": -0.2104,
+            "profit_factor": 0.766559,
+            "max_drawdown_units": 2121.0,
+            "longest_loss_run": 51
+          },
+          "7.5": {
+            "n": 10000,
+            "wins": 987,
+            "losses": 9013,
+            "hit_rate_pct": 9.87,
+            "net_units": -2597.5,
+            "expectancy_units": -0.25975,
+            "profit_factor": 0.711805,
+            "max_drawdown_units": 2609.0,
+            "longest_loss_run": 51
+          }
+        },
+        "least_frequent_1000": {
+          "8.33": {
+            "n": 10000,
+            "wins": 1001,
+            "losses": 8999,
+            "hit_rate_pct": 10.01,
+            "net_units": -1661.67,
+            "expectancy_units": -0.166167,
+            "profit_factor": 0.815349,
+            "max_drawdown_units": 1691.6,
+            "longest_loss_run": 66
+          },
+          "8.0": {
+            "n": 10000,
+            "wins": 1001,
+            "losses": 8999,
+            "hit_rate_pct": 10.01,
+            "net_units": -1992.0,
+            "expectancy_units": -0.1992,
+            "profit_factor": 0.778642,
+            "max_drawdown_units": 2017.0,
+            "longest_loss_run": 66
+          },
+          "7.5": {
+            "n": 10000,
+            "wins": 1001,
+            "losses": 8999,
+            "hit_rate_pct": 10.01,
+            "net_units": -2492.5,
+            "expectancy_units": -0.24925,
+            "profit_factor": 0.723025,
+            "max_drawdown_units": 2513.0,
+            "longest_loss_run": 66
+          }
+        }
+      }
+    },
+    "26": {
+      "status": "OK",
+      "provenance": {
+        "rows": 11000,
+        "first_utc": "2026-12-26T05:53:22+00:00",
+        "last_utc": "2026-12-26T12:00:00+00:00",
+        "first_scored_utc": "2026-12-26T06:26:42+00:00",
+        "pip": 2,
+        "sha256": "15c9dc586536254e70ef429d2f90b23209493b7b9578c45b6a29769471e49b27"
+      },
+      "metrics": {
+        "fixed_5": {
+          "8.33": {
+            "n": 10000,
+            "wins": 989,
+            "losses": 9011,
+            "hit_rate_pct": 9.89,
+            "net_units": -1761.63,
+            "expectancy_units": -0.176163,
+            "profit_factor": 0.804502,
+            "max_drawdown_units": 1786.61,
+            "longest_loss_run": 66
+          },
+          "8.0": {
+            "n": 10000,
+            "wins": 989,
+            "losses": 9011,
+            "hit_rate_pct": 9.89,
+            "net_units": -2088.0,
+            "expectancy_units": -0.2088,
+            "profit_factor": 0.768283,
+            "max_drawdown_units": 2111.0,
+            "longest_loss_run": 66
+          },
+          "7.5": {
+            "n": 10000,
+            "wins": 989,
+            "losses": 9011,
+            "hit_rate_pct": 9.89,
+            "net_units": -2582.5,
+            "expectancy_units": -0.25825,
+            "profit_factor": 0.713406,
+            "max_drawdown_units": 2602.5,
+            "longest_loss_run": 66
+          }
+        },
+        "most_frequent_1000": {
+          "8.33": {
+            "n": 10000,
+            "wins": 1014,
+            "losses": 8986,
+            "hit_rate_pct": 10.14,
+            "net_units": -1553.38,
+            "expectancy_units": -0.155338,
+            "profit_factor": 0.827133,
+            "max_drawdown_units": 1657.6,
+            "longest_loss_run": 55
+          },
+          "8.0": {
+            "n": 10000,
+            "wins": 1014,
+            "losses": 8986,
+            "hit_rate_pct": 10.14,
+            "net_units": -1888.0,
+            "expectancy_units": -0.1888,
+            "profit_factor": 0.789895,
+            "max_drawdown_units": 1981.0,
+            "longest_loss_run": 55
+          },
+          "7.5": {
+            "n": 10000,
+            "wins": 1014,
+            "losses": 8986,
+            "hit_rate_pct": 10.14,
+            "net_units": -2395.0,
+            "expectancy_units": -0.2395,
+            "profit_factor": 0.733474,
+            "max_drawdown_units": 2471.0,
+            "longest_loss_run": 55
+          }
+        },
+        "least_frequent_1000": {
+          "8.33": {
+            "n": 10000,
+            "wins": 1026,
+            "losses": 8974,
+            "hit_rate_pct": 10.26,
+            "net_units": -1453.42,
+            "expectancy_units": -0.145342,
+            "profit_factor": 0.838041,
+            "max_drawdown_units": 1481.4,
+            "longest_loss_run": 59
+          },
+          "8.0": {
+            "n": 10000,
+            "wins": 1026,
+            "losses": 8974,
+            "hit_rate_pct": 10.26,
+            "net_units": -1792.0,
+            "expectancy_units": -0.1792,
+            "profit_factor": 0.800312,
+            "max_drawdown_units": 1818.0,
+            "longest_loss_run": 59
+          },
+          "7.5": {
+            "n": 10000,
+            "wins": 1026,
+            "losses": 8974,
+            "hit_rate_pct": 10.26,
+            "net_units": -2305.0,
+            "expectancy_units": -0.2305,
+            "profit_factor": 0.743147,
+            "max_drawdown_units": 2328.0,
+            "longest_loss_run": 59
+          }
+        }
+      }
+    }
+  },
+  "pooled": {
+    "fixed_5": {
+      "8.33": {
+        "n": 30000,
+        "wins": 2956,
+        "losses": 27044,
+        "hit_rate_pct": 9.8533,
+        "net_units": -5376.52,
+        "expectancy_units": -0.179217,
+        "profit_factor": 0.801194,
+        "max_drawdown_units": 5405.83,
+        "longest_loss_run": 88
+      },
+      "8.0": {
+        "n": 30000,
+        "wins": 2956,
+        "losses": 27044,
+        "hit_rate_pct": 9.8533,
+        "net_units": -6352.0,
+        "expectancy_units": -0.211733,
+        "profit_factor": 0.765124,
+        "max_drawdown_units": 6379.0,
+        "longest_loss_run": 88
+      },
+      "7.5": {
+        "n": 30000,
+        "wins": 2956,
+        "losses": 27044,
+        "hit_rate_pct": 9.8533,
+        "net_units": -7830.0,
+        "expectancy_units": -0.261,
+        "profit_factor": 0.710472,
+        "max_drawdown_units": 7853.5,
+        "longest_loss_run": 88
+      }
+    },
+    "most_frequent_1000": {
+      "8.33": {
+        "n": 30000,
+        "wins": 3025,
+        "losses": 26975,
+        "hit_rate_pct": 10.0833,
+        "net_units": -4801.75,
+        "expectancy_units": -0.160058,
+        "profit_factor": 0.821993,
+        "max_drawdown_units": 4862.35,
+        "longest_loss_run": 69
+      },
+      "8.0": {
+        "n": 30000,
+        "wins": 3025,
+        "losses": 26975,
+        "hit_rate_pct": 10.0833,
+        "net_units": -5800.0,
+        "expectancy_units": -0.193333,
+        "profit_factor": 0.784986,
+        "max_drawdown_units": 5854.0,
+        "longest_loss_run": 69
+      },
+      "7.5": {
+        "n": 30000,
+        "wins": 3025,
+        "losses": 26975,
+        "hit_rate_pct": 10.0833,
+        "net_units": -7312.5,
+        "expectancy_units": -0.24375,
+        "profit_factor": 0.728916,
+        "max_drawdown_units": 7356.5,
+        "longest_loss_run": 69
+      }
+    },
+    "least_frequent_1000": {
+      "8.33": {
+        "n": 30000,
+        "wins": 3048,
+        "losses": 26952,
+        "hit_rate_pct": 10.16,
+        "net_units": -4610.16,
+        "expectancy_units": -0.153672,
+        "profit_factor": 0.828949,
+        "max_drawdown_units": 4649.8,
+        "longest_loss_run": 66
+      },
+      "8.0": {
+        "n": 30000,
+        "wins": 3048,
+        "losses": 26952,
+        "hit_rate_pct": 10.16,
+        "net_units": -5616.0,
+        "expectancy_units": -0.1872,
+        "profit_factor": 0.79163,
+        "max_drawdown_units": 5653.0,
+        "longest_loss_run": 66
+      },
+      "7.5": {
+        "n": 30000,
+        "wins": 3048,
+        "losses": 26952,
+        "hit_rate_pct": 10.16,
+        "net_units": -7140.0,
+        "expectancy_units": -0.238,
+        "profit_factor": 0.735085,
+        "max_drawdown_units": 7173.0,
+        "longest_loss_run": 66
+      }
+    }
+  },
+  "full_coverage": true,
+  "actual_fills": 0,
+  "verdict": {
+    "fixed_5": "reject: historical robustness screen failed",
+    "most_frequent_1000": "reject: historical robustness screen failed",
+    "least_frequent_1000": "reject: historical robustness screen failed"
+  }
+}

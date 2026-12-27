@@ -16,7 +16,8 @@ let state="idle", detail="Connect to request public Volatility 100 tick history.
 let symbol=isMarket(el("market-symbol").value)?el("market-symbol").value:SYMBOL;
 let snapshot=null;
 const AUTO_LIMIT=30;
-let auto={state:"stopped",config:null,attempts:0,detail:"Connect the public feed and choose Matches. Requires a full continuous sample."};
+let runSequence=0;
+let auto={state:"stopped",config:null,attempts:0,results:[],id:null,detail:"Connect the public feed and choose Matches. Requires a full continuous sample."};
 let pendingTrial=null,paperRecords=[],paperMessage="Generate a fresh Matches analysis to enable a paper trial.";
 const hidden=()=>doc.visibilityState==="hidden";
 const windowSize=()=>Number(el("tick-window").value);
@@ -48,7 +49,7 @@ function autoLock(s){
   const trial=lockTrial(symbol,c.digit,s.last,now());
   if(!trial){auto.detail="Waiting for a timely next observation.";return}
   snapshot=makeSnapshot(s);
-  pendingTrial=Object.freeze({...trial,mode:"auto"});
+  pendingTrial=Object.freeze({...trial,mode:"auto",runId:auto.id});
   auto.attempts++;auto.lastAnchor=trial.anchorUTC;
   auto.detail="Analyzing and recording next-observation paper trials sequentially.";
 }
@@ -56,6 +57,7 @@ function recordPaper(result){
   if(!result)return;
   paperRecords=[...paperRecords,result].slice(-200);pendingTrial=null;
   paperMessage=result.outcome+" — "+result.reason;
+  if(result.mode==="auto"&&result.runId===auto.id)auto.results=[...auto.results,result];
   if(result.mode==="auto"&&auto.state==="running"){
     if(result.outcome==="VOID")autoStop(result.reason);
     else if(auto.attempts>=AUTO_LIMIT)autoStop("Fixed 30-attempt paper run complete.","complete");
@@ -96,6 +98,10 @@ function render(){
   el("auto-state").textContent=auto.state.toUpperCase();
   el("auto-state").className="tag "+auto.state;
   el("auto-progress").textContent=auto.attempts+" / "+AUTO_LIMIT+" attempts";
+  const latest=paperStats(auto.results);
+  el("auto-settled").textContent=String(latest.n);el("auto-wins").textContent=String(latest.wins);
+  el("auto-losses").textContent=String(latest.losses);el("auto-voids").textContent=String(latest.voids);
+  el("auto-rate").textContent=pct(latest.wins,latest.n);
   el("auto-config").textContent=auto.config?MARKETS[auto.config.symbol]+" · Match "+auto.config.digit+" · "+auto.config.window+" ticks":MARKETS[symbol]+" · Match "+reference()+" · "+windowSize()+" ticks";
   el("auto-start").textContent=auto.state==="paused"?"Resume paper run":"Start paper run";
   el("auto-start").disabled=auto.state==="running"||!!pendingTrial||!autoEligible(s,fresh)||!lockTrial(symbol,reference(),s.last,now())||(auto.state==="paused"&&auto.lastAnchor===s.last?.epoch);
@@ -114,7 +120,7 @@ function render(){
     ? "PAPER TRIAL LOCKED: "+MARKETS[pendingTrial.symbol]+" · Match "+pendingTrial.digit+" · awaiting exact next observation."
     : !paperSupported(symbol)?"This market's tick cadence is not modelled; paper trials disabled.":paperMessage;
   el("paper-journal").textContent=paperRecords.length?paperRecords.slice(-20).reverse().map(r=>
-    new Date(r.lockedAt*1000).toISOString()+" | "+r.symbol+" | "+(r.mode==="auto"?"AUTO ":"")+"Match "+r.digit+" | "+r.outcome+
+    new Date(r.lockedAt*1000).toISOString()+" | "+r.symbol+" | "+(r.mode==="auto"?"AUTO #"+r.runId+" ":"")+"Match "+r.digit+" | "+r.outcome+
     (r.observedDigit===null?"":" (observed "+r.observedDigit+")")+" | "+r.reason).join("\n"):"No trials recorded.";
   el("recent-digits").textContent=s.recent.length?s.recent.join("  ·  "):"—";
   if(snapshot){
@@ -249,7 +255,7 @@ el("auto-start").addEventListener("click",()=>{
     if(auto.config.symbol!==symbol||auto.config.digit!==reference()||auto.config.window!==windowSize()||auto.lastAnchor===s.last?.epoch)return;
     auto.state="running";
   }else{
-    auto={state:"running",config:Object.freeze({symbol,digit:reference(),window:windowSize()}),attempts:0,detail:"Preparing paper trial."};
+    auto={state:"running",config:Object.freeze({symbol,digit:reference(),window:windowSize()}),attempts:0,results:[],id:++runSequence,detail:"Preparing paper trial."};
   }
   autoLock(s);render();
 });

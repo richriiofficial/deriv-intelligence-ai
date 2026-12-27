@@ -187,7 +187,7 @@ test("auto runner only starts with full fresh Match sample and stops at 30 attem
  assert.equal(e["paper-settled"].textContent,"30");
  assert.equal(e["paper-wins"].textContent,"15");
  assert.equal(e["paper-losses"].textContent,"15");
- assert.match(e["paper-journal"].textContent,/AUTO Match 5/);
+ assert.match(e["paper-journal"].textContent,/AUTO #1 Match 5/);
  tick();assert.equal(e["paper-settled"].textContent,"30");
  assert.deepEqual(s.sent,[HISTORY_REQUEST]);ui.dispose();
 });
@@ -223,4 +223,42 @@ test("non-Match or unsupported market cannot start automatic runner",()=>{
  const f=autoFixture();f.e["contract-family"].value="parity";f.e["contract-family"].emit("change");
  assert.equal(f.e["auto-start"].disabled,true);f.e["auto-start"].emit("click");
  assert.equal(f.e["auto-state"].textContent,"STOPPED");f.ui.dispose();
+});
+
+test("automatic results isolate consecutive runs and retain pause/resume attempt identity",()=>{
+ const {e,tick,ui}=autoFixture();
+ e["generate-analysis"].emit("click");e["paper-lock"].emit("click");tick(100.15);
+ assert.equal(e["paper-wins"].textContent,"1");
+ e["auto-start"].emit("click");
+ for(let i=0;i<30;i++)tick(i<8?100.15:100.12);
+ assert.equal(e["auto-state"].textContent,"COMPLETE");
+ assert.equal(e["auto-wins"].textContent,"8");assert.equal(e["auto-losses"].textContent,"22");
+ assert.equal(e["auto-rate"].textContent,"26.7%");
+ assert.equal(e["paper-wins"].textContent,"9");
+ e["reference-digit"].value="2";e["reference-digit"].emit("change");
+ e["auto-start"].emit("click");assert.equal(e["auto-wins"].textContent,"0");
+ e["auto-pause"].emit("click");assert.equal(e["auto-voids"].textContent,"1");
+ tick(100.15);e["auto-start"].emit("click");
+ for(let i=0;i<29;i++)tick(i<2?100.12:100.15);
+ assert.equal(e["auto-state"].textContent,"COMPLETE");
+ assert.equal(e["auto-settled"].textContent,"29");
+ assert.equal(e["auto-wins"].textContent,"2");assert.equal(e["auto-losses"].textContent,"27");
+ assert.equal(e["auto-voids"].textContent,"1");assert.equal(e["auto-rate"].textContent,"6.9%");
+ assert.equal(e["paper-wins"].textContent,"11");assert.equal(e["paper-settled"].textContent,"60");
+ assert.equal(e["paper-rate"].textContent,"18.3%");assert.match(e["paper-journal"].textContent,/AUTO #2 Match 2/);
+ e["paper-reset"].emit("click");assert.equal(e["paper-settled"].textContent,"0");
+ assert.equal(e["auto-wins"].textContent,"2");ui.dispose();
+});
+
+test("visible historical summary matches frozen report and rejects failed research rules",()=>{
+ const r=JSON.parse(readFileSync(new URL("../research/option-digit/results.json",import.meta.url),"utf8"));
+ assert.equal(r.full_coverage,true);
+ for(const [k,values] of Object.entries(r.pooled)){
+  const m=values["8.33"];
+  assert.equal(m.n,30000);
+  assert.ok(html.includes(m.hit_rate_pct.toFixed(2)+"% hits"));
+  assert.ok(html.includes("−"+Math.abs(m.expectancy_units).toFixed(4)+" units/attempt"));
+  assert.match(r.verdict[k],/^reject/);
+ }
+ assert.match(html,/NO EDGE FOUND/);
 });

@@ -9,6 +9,12 @@ export const MARKETS = Object.freeze({
   "1HZ100V":"Volatility 100 (1s) Index",BOOM500:"Boom 500 Index",CRASH500:"Crash 500 Index"
 });
 export const isMarket = symbol => typeof symbol==="string" && Object.hasOwn(MARKETS,symbol);
+// Expected cadence for the confirmed Volatility markets only. Unknown
+// cadence must not be interpreted as continuous broker-tick coverage.
+export const TICK_CADENCE=Object.freeze({
+  R_10:2,R_25:2,R_50:2,R_75:2,R_100:2,
+  "1HZ10V":1,"1HZ25V":1,"1HZ50V":1,"1HZ75V":1,"1HZ100V":1
+});
 export const WINDOW_LIMIT = 1000;
 export const FRESH_SECONDS = 15;
 export const PUBLIC_URL = "wss://api.derivws.com/trading/v1/options/ws/public";
@@ -69,16 +75,21 @@ export function appendTick(rows, tick) {
 export function isFresh(epoch,now=Date.now()/1000) {
   return Number.isSafeInteger(epoch) && now-epoch>=-5 && now-epoch<=FRESH_SECONDS;
 }
-export function summarize(rows, window=WINDOW_LIMIT, reference=0) {
+export function summarize(rows, window=WINDOW_LIMIT, reference=0, symbol=SYMBOL) {
   if (![100,250,1000].includes(window)) throw new RangeError("Unsupported window");
   if (!Number.isInteger(reference)||reference<0||reference>9) throw new RangeError("Unsupported digit");
+  if(!isMarket(symbol))throw new RangeError("Unsupported symbol");
+  const cadence=TICK_CADENCE[symbol]??null;
   const sample=rows.slice(-window);
   const counts=Array(10).fill(0);
-  let gaps=0,rise=0,fall=0,unchanged=0;
+  let gaps=0,rise=0,fall=0,unchanged=0,pairs=0;
   for(let i=0;i<sample.length;i++){
     counts[sample[i].digit]++;
     if(i){
-      if(sample[i].epoch-sample[i-1].epoch>2) gaps++;
+      const interval=sample[i].epoch-sample[i-1].epoch;
+      if(cadence!==null&&interval!==cadence){gaps++;continue}
+      // Unknown cadence: compare adjacent observed quotes only.
+      pairs++;
       if(sample[i].quote>sample[i-1].quote)rise++;
       else if(sample[i].quote<sample[i-1].quote)fall++;
       else unchanged++;
@@ -87,7 +98,7 @@ export function summarize(rows, window=WINDOW_LIMIT, reference=0) {
   const even=counts.reduce((n,c,i)=>n+(i%2===0?c:0),0);
   return {n:sample.length,counts,even,odd:sample.length-even,match:counts[reference],differ:sample.length-counts[reference],
     over:counts.slice(reference+1).reduce((a,b)=>a+b,0),under:counts.slice(0,reference).reduce((a,b)=>a+b,0),equal:counts[reference],
-    rise,fall,unchanged,pairs:Math.max(0,sample.length-1),gaps,recent:sample.slice(-20).reverse().map(x=>x.digit),
+    rise,fall,unchanged,pairs,gaps,cadence,recent:sample.slice(-20).reverse().map(x=>x.digit),
     last:sample.at(-1)??null,first:sample[0]??null};
 }
 

@@ -36,3 +36,18 @@ test("over/under includes equality; rise/fall uses pairs including flat",()=>{
  assert.deepEqual(s.recent,[3,5,5,4]);
  assert.throws(()=>analysisRows(s,"unknown",4),RangeError);
 });
+
+test("Rise/Fall skips non-cadence pairs on 1s and 2s markets without dropping digit observations",()=>{
+ for (const [symbol,cadence] of [["1HZ10V",1],["R_100",2]]){
+   const rows=[{digit:4,quote:1.04,epoch:1000},{digit:5,quote:1.05,epoch:1000+cadence*2},{digit:3,quote:1.03,epoch:1000+cadence*3}];
+   const result=summarize(rows,100,4,symbol);
+   assert.equal(result.n,3);assert.equal(result.gaps,1);assert.equal(result.pairs,1);
+   assert.equal(result.rise,0);assert.equal(result.fall,1);assert.equal(result.counts.reduce((a,b)=>a+b,0),3);
+   const empty=summarize(rows.slice(0,2),100,4,symbol);
+   assert.equal(empty.pairs,0);assert.equal(empty.rise,0);
+ }
+});
+test("unknown cadence retains adjacent observed pairs and identifies unknown cadence",()=>{
+ const result=summarize([{digit:4,quote:1.04,epoch:1000},{digit:5,quote:1.05,epoch:1004}],100,4,"BOOM500");
+ assert.equal(result.cadence,null);assert.equal(result.pairs,1);assert.equal(result.rise,1);
+});

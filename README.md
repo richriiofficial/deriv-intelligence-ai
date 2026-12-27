@@ -44,8 +44,10 @@ Twelve markets were confirmed in Deriv's public active_symbols response on
 connecting to the next market. Recent digits are newest first. The Generate
 analysis button freezes a full fresh rolling sample and shows observed counts
 for the selected contract family: even/odd, over/under/equal, match/differ,
-or consecutive rise/fall/unchanged. The rise/fall denominator is adjacent
-pairs, not ticks. No artificial confidence scores, bets, stake sizing, order
+or rise/fall/unchanged. For known 1s/2s Volatility markets, Rise/Fall
+counts only exact-cadence pairs and discloses skipped pairs. For unknown
+cadence markets, it compares adjacent observed quotes, not verified consecutive
+broker ticks. Digit counts retain all valid observed quotes. No artificial confidence scores, bets, stake sizing, order
 execution, or proprietary implementation are included.
 
 ## Video-inspired paper Match simulator (0.4.0)
@@ -65,3 +67,9 @@ controls, mobile-first compact market and contract-family chips. The
 selected chip updates the same guarded logic as the prior select controls;
 the scanner appears before the detailed digit grid. No data or order
 permissions changed. System fonts avoid external font requests.
+
+## Data and mobile lifecycle QA (0.5.1)
+Backgrounding the page pauses the stream, invalidates the analysis snapshot,
+and voids any unsettled paper trial. Returning requires a manual reconnect
+and fresh research sample. Delayed callbacks from the closed connection are
+ignored. A gap reset also invalidates the prior analysis snapshot.

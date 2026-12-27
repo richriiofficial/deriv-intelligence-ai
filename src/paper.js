@@ -1,9 +1,7 @@
 // Next-observation paper-only Match trials. No broker orders or money model.
 // Fixed 1s and 2s Volatility indices only. Boom/Crash cadence isn't assumed.
-export const PAPER_CADENCE=Object.freeze({
-  R_10:2,R_25:2,R_50:2,R_75:2,R_100:2,
-  "1HZ10V":1,"1HZ25V":1,"1HZ50V":1,"1HZ75V":1,"1HZ100V":1
-});
+import {TICK_CADENCE} from "./digits.js";
+export const PAPER_CADENCE=TICK_CADENCE;
 export const paperSupported=symbol=>typeof symbol==="string"&&Object.hasOwn(PAPER_CADENCE,symbol);
 export function lockTrial(symbol,digit,anchor,now){
   const cadence=PAPER_CADENCE[symbol];

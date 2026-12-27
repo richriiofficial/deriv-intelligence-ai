@@ -18,7 +18,7 @@ function fixture(){
  const boxes=[...html.matchAll(/data-digit="(\d+)"/g)].map(()=>{let node=new Control();const children={"small":new Control(),".digit-count":new Control(),".digit-bar":new Control()};node.querySelector=key=>children[key];return node});
  const marketChips=[...html.matchAll(/data-market="([^"]+)"/g)].map(m=>{const n=new Control();n.setAttribute("data-market",m[1]);return n});
  const familyChips=[...html.matchAll(/data-family="([^"]+)"/g)].map(m=>{const n=new Control();n.setAttribute("data-family",m[1]);return n});
- const doc={getElementById:id=>els[id]??null,querySelectorAll:q=>q==="[data-digit]"?boxes:q==="[data-market]"?marketChips:q==="[data-family]"?familyChips:[]};
+ const doc=Object.assign(new Control(),{visibilityState:"visible",getElementById:id=>els[id]??null,querySelectorAll:q=>q==="[data-digit]"?boxes:q==="[data-market]"?marketChips:q==="[data-family]"?familyChips:[]});
  const win=new Control();let current=1798355000,refresh=null,deadline=null;
  const timers={setInterval:f=>(refresh=f,1),clearInterval(){refresh=null},setTimeout:f=>(deadline=f,2),clearTimeout(){deadline=null}};
  const sockets=[];
@@ -26,7 +26,7 @@ function fixture(){
  const ui=initDashboard({doc,win,Socket,now:()=>current,timers});
  const h={msg_type:"history",req_id:1,echo_req:{ticks_history:"R_100"},pip_size:2,history:{prices:[100.12,100.1,100.09],times:[current-6,current-4,current-2]},subscription:{id:"fixture"}};
  const live={msg_type:"tick",subscription:{id:"fixture"},tick:{quote:100.12,pip_size:2,epoch:current,symbol:"R_100"}};
- return {els,boxes,marketChips,familyChips,sockets,ui,h,live,win,advance(seconds){current+=seconds;refresh?.()},timeout(){deadline?.()}};
+ return {doc,els,boxes,marketChips,familyChips,sockets,ui,h,live,win,advance(seconds){current+=seconds;refresh?.()},timeout(){deadline?.()}};
 }
 test("dashboard starts empty, requests only public history, and displays data without prediction",()=>{
  const f=fixture(),e=f.els;assert.equal(e["digit-status"].textContent,"AWAITING DATA");assert.equal(e["sample-n"].textContent,"0 / 1000 observed");assert.equal(f.boxes.length,10);
@@ -105,4 +105,58 @@ test("market and contract chips preserve selected state and safe switching",()=>
  assert.equal(v100.getAttribute("aria-pressed"),"false");assert.equal(e["sample-n"].textContent,"0 / 1000 observed");
  const parity=f.familyChips.find(x=>x.getAttribute("data-family")==="parity");parity.emit("click");
  assert.equal(e["contract-family"].value,"parity");assert.equal(parity.getAttribute("aria-pressed"),"true");f.ui.dispose();
+});
+
+test("hidden tab voids a locked trial, ignores queued ticks, and requires reconnect and new analysis",()=>{
+ const f=fixture(),e=f.els;
+ e["tick-window"].value="100";e["tick-window"].emit("change");
+ e["connect-feed"].emit("click");const s=f.sockets[0];s.emit("open");
+ f.h.history.prices=Array.from({length:100},()=>100.15);
+ f.h.history.times=Array.from({length:100},(_,i)=>f.live.tick.epoch-200+i*2);
+ s.message(f.h);s.message(f.live);
+ e["reference-digit"].value="5";e["reference-digit"].emit("change");
+ e["generate-analysis"].emit("click");e["paper-lock"].emit("click");
+ assert.match(e["paper-status"].textContent,/PAPER TRIAL LOCKED/);
+ f.doc.visibilityState="hidden";f.doc.emit("visibilitychange");
+ assert.equal(s.closed,true);assert.equal(e["feed-status"].textContent,"Paused");
+ assert.equal(e["paper-voids"].textContent,"1");assert.equal(e["paper-settled"].textContent,"0");
+ assert.match(e["paper-journal"].textContent,/Page hidden/);
+ assert.equal(e["analysis-values"].textContent,"");
+ assert.equal(e["connect-feed"].disabled,true);
+ f.live.tick.epoch+=2;f.live.tick.quote=100.15;f.advance(2);s.message(f.live);
+ assert.equal(e["paper-wins"].textContent,"0");
+ f.doc.visibilityState="visible";f.doc.emit("visibilitychange");
+ assert.equal(e["feed-status"].textContent,"Paused");assert.equal(e["connect-feed"].disabled,false);
+ assert.equal(e["paper-lock"].disabled,true);
+ e["connect-feed"].emit("click");assert.equal(f.sockets.length,2);
+ assert.equal(e["sample-n"].textContent,"0 / 100 observed");assert.equal(e["generate-analysis"].disabled,true);
+ f.ui.dispose();
+});
+test("queued tick in hidden document voids even before visibility event; repeated pagehide is safe",()=>{
+ const f=fixture(),e=f.els;
+ e["tick-window"].value="100";e["tick-window"].emit("change");
+ e["connect-feed"].emit("click");const s=f.sockets[0];s.emit("open");
+ f.h.history.prices=Array.from({length:100},()=>100.15);
+ f.h.history.times=Array.from({length:100},(_,i)=>f.live.tick.epoch-200+i*2);
+ s.message(f.h);s.message(f.live);e["generate-analysis"].emit("click");e["paper-lock"].emit("click");
+ f.doc.visibilityState="hidden";f.live.tick.epoch+=2;f.advance(2);s.message(f.live);
+ assert.equal(e["paper-voids"].textContent,"1");assert.equal(e["paper-settled"].textContent,"0");
+ f.win.emit("pagehide");assert.equal(e["paper-voids"].textContent,"1");
+ f.ui.dispose();
+});
+test("Rise/Fall labels eligible and skipped pairs and a gap reset clears snapshot",()=>{
+ const f=fixture(),e=f.els;
+ e["tick-window"].value="100";e["tick-window"].emit("change");
+ e["contract-family"].value="riseFall";e["contract-family"].emit("change");
+ e["connect-feed"].emit("click");const s=f.sockets[0];s.emit("open");
+ f.h.history.prices=Array.from({length:100},()=>100.15);
+ f.h.history.times=Array.from({length:100},(_,i)=>f.live.tick.epoch-202+i*2);
+ s.message(f.h);s.message(f.live);
+ e["generate-analysis"].emit("click");
+ assert.match(e["analysis-summary"].textContent,/98 eligible 2s pairs; 1 skipped/);
+ assert.match(e["analysis-values"].textContent,/Fall: 0 \/ 98/);
+ f.live.tick.epoch+=12;f.advance(12);s.message(f.live);
+ assert.equal(e["analysis-values"].textContent,"");
+ assert.equal(e["generate-analysis"].disabled,true);
+ f.ui.dispose();
 });

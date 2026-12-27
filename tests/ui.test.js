@@ -1,0 +1,41 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {initDashboard} from "../src/ui.js";
+import {HISTORY_REQUEST,PUBLIC_URL} from "../src/digits.js";
+
+const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
+class Control {
+  constructor(value=""){this.value=value;this.textContent="";this.disabled=false;this.className="";this.events={};this.style={};this.classList={toggle(){},add(){},remove(){}}}
+  addEventListener(name,fn){this.events[name]=fn}
+  emit(name,data={}){this.events[name]?.(data)}
+}
+function fixture(){
+ const els=Object.fromEntries([...html.matchAll(/id="([^"]+)"/g)].map(m=>[m[1],new Control()]));
+ els["tick-window"].value="1000";els["reference-digit"].value="0";
+ const boxes=[...html.matchAll(/data-digit="(\d+)"/g)].map(()=>{let node=new Control();const children={"small":new Control(),".digit-count":new Control(),".digit-bar":new Control()};node.querySelector=key=>children[key];return node});
+ const doc={getElementById:id=>els[id]??null,querySelectorAll:q=>q==="[data-digit]"?boxes:[]};
+ const win=new Control();let current=1798355000,refresh=null,deadline=null;
+ const timers={setInterval:f=>(refresh=f,1),clearInterval(){refresh=null},setTimeout:f=>(deadline=f,2),clearTimeout(){deadline=null}};
+ const sockets=[];
+ class Socket extends Control {constructor(url){super();this.url=url;this.sent=[];sockets.push(this)} send(s){this.sent.push(JSON.parse(s))}close(){this.closed=true}message(data){this.emit("message",{data:JSON.stringify(data)})}}
+ const ui=initDashboard({doc,win,Socket,now:()=>current,timers});
+ const h={msg_type:"history",req_id:1,echo_req:{ticks_history:"R_100"},pip_size:2,history:{prices:[100.12,100.1,100.09],times:[current-6,current-4,current-2]},subscription:{id:"fixture"}};
+ const live={msg_type:"tick",subscription:{id:"fixture"},tick:{quote:100.12,pip_size:2,epoch:current,symbol:"R_100"}};
+ return {els,boxes,sockets,ui,h,live,win,advance(seconds){current+=seconds;refresh?.()},timeout(){deadline?.()}};
+}
+test("dashboard starts empty, requests only public history, and displays data without prediction",()=>{
+ const f=fixture(),e=f.els;assert.equal(e["digit-status"].textContent,"AWAITING DATA");assert.equal(e["sample-n"].textContent,"0 / 1000 observed");assert.equal(f.boxes.length,10);
+ e["connect-feed"].emit("click");const s=f.sockets[0];assert.equal(s.url,PUBLIC_URL);assert.equal(e["feed-status"].textContent,"Connecting…");
+ s.emit("open");assert.deepEqual(s.sent,[HISTORY_REQUEST]);
+ s.message(f.h);assert.equal(e["digit-status"].textContent,"HISTORY ONLY");assert.equal(e["sample-n"].textContent,"3 / 1000 observed");assert.equal(e["last-digit"].textContent,9);
+ s.message(f.live);assert.equal(e["digit-status"].textContent,"LIVE DATA · RESEARCH ONLY");assert.equal(e["sample-n"].textContent,"4 / 1000 observed");assert.equal(e["even-rate"].textContent,"75.0%");assert.equal(e["match-rate"].textContent,"25.0%");
+ e["reference-digit"].value="2";e["reference-digit"].emit("change");assert.equal(e["match-rate"].textContent,"50.0%");
+ e["tick-window"].value="100";e["tick-window"].emit("change");assert.equal(e["sample-n"].textContent,"4 / 100 observed");
+ s.message(f.live);assert.equal(e["sample-n"].textContent,"4 / 100 observed");assert.match(e["data-note"].textContent,/Rejected or duplicate live updates: 1/);
+ f.advance(16);assert.equal(e["feed-status"].textContent,"Stale feed");assert.equal(e["digit-status"].textContent,"DATA NOT LIVE");
+ e["disconnect-feed"].emit("click");assert.equal(s.closed,true);assert.equal(e["feed-status"].textContent,"Disconnected");assert.equal(e["connect-feed"].disabled,false);
+ e["connect-feed"].emit("click");assert.equal(e["sample-n"].textContent,"0 / 100 observed");assert.equal(f.sockets.length,2);
+ s.message(f.live);assert.equal(e["sample-n"].textContent,"0 / 100 observed");f.ui.dispose();
+});
+test("invalid history and connection timeout fail closed",()=>{const f=fixture(),e=f.els;e["connect-feed"].emit("click");let s=f.sockets[0];s.emit("open");delete f.h.pip_size;s.message(f.h);assert.equal(e["feed-status"].textContent,"Feed unavailable");assert.equal(e["sample-n"].textContent,"0 / 1000 observed");assert.equal(s.closed,true);e["connect-feed"].emit("click");f.timeout();assert.equal(e["feed-status"].textContent,"Feed unavailable");assert.equal(f.sockets[1].closed,true);f.ui.dispose()});

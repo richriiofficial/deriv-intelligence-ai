@@ -12,7 +12,7 @@
 <div id="app">
 <header class="topbar">
   <a class="brand" href="#" aria-label="Deriv Intelligence AI home"><span class="brand-mark">D<span>AI</span></span><span>DERIV <b>INTELLIGENCE AI</b><small>MARKET RESEARCH WORKSPACE</small></span></a>
-  <div class="top-actions"><span class="mode-pill"><i></i> DEMO ENVIRONMENT</span><button class="profile" aria-label="Profile">R</button></div>
+  <div class="top-actions"><span class="mode-pill"><i></i> RESEARCH ONLY</span><button class="profile" aria-label="Profile">R</button></div>
 </header>
 <div class="layout">
 <aside class="sidebar">
@@ -22,25 +22,38 @@
   <a class="nav" href="#strategies"><span>⌘</span> Strategy builder <em>SOON</em></a>
   <a class="nav" href="#simulator"><span>◷</span> Simulator <em>SOON</em></a>
   <a class="nav" href="#journal"><span>▤</span> Prediction journal <em>SOON</em></a>
-  <div class="side-bottom"><div class="side-label">SYSTEM</div><div class="system-state"><i></i><span>Core workspace online</span></div><p>Milestone 1 · Foundation</p><small>Build 0.1.0</small></div>
+  <div class="side-bottom"><div class="side-label">SYSTEM</div><div class="system-state"><i></i><span>Core workspace online</span></div><p>Milestone 2 · Tick research</p><small>Build 0.2.0</small></div>
 </aside>
 <main>
   <section class="welcome"><div><div class="eyebrow">INTELLIGENCE FIRST. EXECUTION SECOND.</div><h1>See the numbers.<br><span>Question the pattern.</span></h1><p>A disciplined workspace for Deriv digit-market research, probability testing and demo strategy development.</p></div><div class="welcome-art"><div class="orb"></div><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><span class="art-label">DATA / EVIDENCE / CONTROL</span></div></section>
   <section class="status-grid">
-    <article class="stat"><div class="stat-head">CONNECTION STATUS <span class="dot amber"></span></div><strong>Not connected</strong><small>Deriv authorization will be added in Milestone 2</small></article>
-    <article class="stat"><div class="stat-head">MARKET FEED <span class="dot grey"></span></div><strong>Awaiting live ticks</strong><small>No market values are being fabricated</small></article>
-    <article class="stat"><div class="stat-head">OPERATING MODE <span class="dot green"></span></div><strong>Demo only</strong><small>Live trading is disabled</small></article>
+    <article class="stat"><div class="stat-head">CONNECTION STATUS <span id="feed-dot" class="dot grey"></span></div><strong id="feed-status">Not connected</strong><small id="feed-meta">Public data only; no account authorization.</small></article>
+    <article class="stat"><div class="stat-head">MARKET FEED <span class="dot grey"></span></div><strong id="market-value">Awaiting ticks</strong><small id="market-meta">No market values are being fabricated</small></article>
+    <article class="stat"><div class="stat-head">OPERATING MODE <span class="dot green"></span></div><strong>Demo research only</strong><small>No broker account or order connection</small></article>
   </section>
   <section class="panel" id="digits">
-    <div class="panel-title"><div><div class="eyebrow">MODULE 01</div><h2>Digit intelligence</h2><p>Measure outcomes before making a claim about probability.</p></div><span class="tag">FOUNDATION READY</span></div>
-    <div class="digit-row" aria-label="Digits zero through nine"><div class="digit"><b>0</b><small>—</small></div><div class="digit"><b>1</b><small>—</small></div><div class="digit"><b>2</b><small>—</small></div><div class="digit"><b>3</b><small>—</small></div><div class="digit"><b>4</b><small>—</small></div><div class="digit"><b>5</b><small>—</small></div><div class="digit"><b>6</b><small>—</small></div><div class="digit"><b>7</b><small>—</small></div><div class="digit"><b>8</b><small>—</small></div><div class="digit"><b>9</b><small>—</small></div></div>
-    <div class="empty-state"><div class="empty-icon">⌁</div><b>Waiting for verified tick history</b><p>Frequency, even/odd, match/differ and rolling-window analysis will appear here after a real Deriv feed is connected.</p></div>
+    <div class="panel-title"><div><div class="eyebrow">MODULE 01</div><h2>Digit intelligence</h2><p>Measure outcomes before making a claim about probability.</p></div><span class="tag" id="digit-status">AWAITING DATA</span></div>
+    <div class="feed-controls">
+      <div><b>Volatility 100 Index (R_100)</b><small>Deriv Options public feed • no account, no key</small></div>
+      <button class="action" id="connect-feed">Connect public feed</button>
+      <button class="action secondary" id="disconnect-feed" disabled>Disconnect</button>
+      <label>Rolling window<select id="tick-window"><option value="100">100 ticks</option><option value="250">250 ticks</option><option value="1000" selected>1,000 ticks</option></select></label>
+    </div>
+    <div class="live-evidence"><div><small>ACTUAL SAMPLE</small><strong id="sample-n">0</strong></div><div><small>FIRST TICK UTC</small><strong id="sample-from">—</strong></div><div><small>LAST TICK UTC</small><strong id="sample-time">—</strong></div><div><small>LAST DIGIT</small><strong id="last-digit">—</strong></div></div>
+    <div class="digit-row" aria-label="Observed frequencies of digits zero through nine"><div class="digit" data-digit="0"><b>0</b><small>—</small><span class="digit-count">—</span><div class="digit-track"><div class="digit-bar"></div></div></div><div class="digit" data-digit="1"><b>1</b><small>—</small><span class="digit-count">—</span><div class="digit-track"><div class="digit-bar"></div></div></div><div class="digit" data-digit="2"><b>2</b><small>—</small><span class="digit-count">—</span><div class="digit-track"><div class="digit-bar"></div></div></div><div class="digit" data-digit="3"><b>3</b><small>—</small><span class="digit-count">—</span><div class="digit-track"><div class="digit-bar"></div></div></div><div class="digit" data-digit="4"><b>4</b><small>—</small><span class="digit-count">—</span><div class="digit-track"><div class="digit-bar"></div></div></div><div class="digit" data-digit="5"><b>5</b><small>—</small><span class="digit-count">—</span><div class="digit-track"><div class="digit-bar"></div></div></div><div class="digit" data-digit="6"><b>6</b><small>—</small><span class="digit-count">—</span><div class="digit-track"><div class="digit-bar"></div></div></div><div class="digit" data-digit="7"><b>7</b><small>—</small><span class="digit-count">—</span><div class="digit-track"><div class="digit-bar"></div></div></div><div class="digit" data-digit="8"><b>8</b><small>—</small><span class="digit-count">—</span><div class="digit-track"><div class="digit-bar"></div></div></div><div class="digit" data-digit="9"><b>9</b><small>—</small><span class="digit-count">—</span><div class="digit-track"><div class="digit-bar"></div></div></div></div>
+    <div class="parity-grid">
+      <div><small>EVEN</small><b id="even-rate">—</b></div><div><small>ODD</small><b id="odd-rate">—</b></div>
+      <label>Reference digit<select id="reference-digit"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option></select></label>
+      <div><small>MATCH</small><b id="match-rate">—</b></div><div><small>DIFFER</small><b id="differ-rate">—</b></div>
+    </div>
+    <p id="data-note" class="data-note" role="status">Connect to request market data. Observed frequencies are not probabilities of the next tick.</p>
+    <p class="data-source"><a href="https://developers.deriv.com/docs/options/ws-public/" target="_blank" rel="noopener noreferrer">Deriv public API</a> · Browser session only; no trade or prediction action.</p>
   </section>
   <section class="lower-grid">
     <article class="panel" id="strategies"><div class="eyebrow">MODULE 02</div><h2>Strategy workspace</h2><p class="muted">Blockly-style visual strategy building is planned after the market-data foundation.</p><div class="placeholder"><span>＋</span> Strategy canvas not active yet</div></article>
     <article class="panel" id="simulator"><div class="eyebrow">MODULE 03</div><h2>Risk & simulation</h2><p class="muted">Demo-only controls will test logic without placing real-money trades.</p><div class="risk-line"><span>Live execution</span><b class="disabled">DISABLED</b></div><div class="risk-line"><span>Order permissions</span><b class="disabled">NONE</b></div><div class="risk-line"><span>Prediction logging</span><b class="planned">PLANNED</b></div></article>
   </section>
-  <footer><span>DERIV INTELLIGENCE AI <b>·</b> MILESTONE 1</span><span>Probability is not certainty. No guaranteed predictions.</span></footer>
+  <footer><span>DERIV INTELLIGENCE AI <b>·</b> MILESTONE 2</span><span>Probability is not certainty. No guaranteed predictions.</span></footer>
 </main>
 </div>
 </div>

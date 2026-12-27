@@ -1,0 +1,116 @@
+import {PUBLIC_URL, HISTORY_REQUEST, parseHistory, parseTick,
+  appendTick, summarize, isFresh} from "./digits.js";
+
+export function initDashboard({doc=globalThis.document, win=globalThis.window, 
+  Socket=globalThis.WebSocket, now=()=>Date.now()/1000, timers=globalThis}={}) {
+const navLinks = doc.querySelectorAll(".nav[href^='#']");
+navLinks.forEach(link => link.addEventListener("click", () => {
+  navLinks.forEach(item => item.classList.remove("active"));
+  link.classList.add("active");
+}));
+
+const el=id=>doc.getElementById(id);
+let socket=null, rows=[], subscriptionId=null, pip=null, receivedLive=false;
+let state="idle", detail="Connect to request public Volatility 100 tick history.", rejected=0, timer=null, generation=0;
+const windowSize=()=>Number(el("tick-window").value);
+const reference=()=>Number(el("reference-digit").value);
+const pct=(c,n)=>n===0?"—":(100*c/n).toFixed(1)+"%";
+const timestamp=t=>t?new Date(t.epoch*1000).toISOString().replace("T"," ").replace(".000Z"," UTC"):"—";
+function render(){
+  const s=summarize(rows,windowSize(),reference());
+  const fresh=state==="stream" && receivedLive && isFresh(s.last?.epoch,now());
+  const labels={idle:"Not connected",connecting:"Connecting…",history:"History received",stream:fresh?"Public feed connected":"Stale feed",stopped:"Disconnected",error:"Feed unavailable"};
+  el("feed-status").textContent=labels[state]??"Not connected";
+  el("feed-dot").className="dot "+(fresh?"green":state==="error"?"amber":"grey");
+  el("feed-meta").textContent=fresh?"Public read-only Deriv Options data":state==="stream"?"Last sample retained; no fresh tick.":detail;
+  el("market-value").textContent=s.last?s.last.quote.toFixed(s.last.pip):"Awaiting ticks";
+  el("market-meta").textContent=s.last?("Volatility 100 · "+timestamp(s.last)+(fresh?"":" · not live")):"No fabricated values";
+  el("digit-status").textContent=fresh?"LIVE DATA · RESEARCH ONLY":state==="history"?"HISTORY ONLY":s.n?"DATA NOT LIVE":"AWAITING DATA";
+  el("sample-n").textContent=s.n+" / "+windowSize()+" observed";
+  el("sample-from").textContent=timestamp(s.first);
+  el("sample-time").textContent=timestamp(s.last);
+  el("last-digit").textContent=s.last?s.last.digit:"—";
+  el("even-rate").textContent=pct(s.even,s.n);
+  el("odd-rate").textContent=pct(s.odd,s.n);
+  el("match-rate").textContent=pct(s.match,s.n);
+  el("differ-rate").textContent=pct(s.differ,s.n);
+  el("data-note").textContent=(s.n?"Historical frequencies, not odds of the next tick. ":"")+
+    (s.gaps?"Observed gaps >2s: "+s.gaps+". Sample is not continuous. ":"")+
+    (rejected?"Rejected or duplicate live updates: "+rejected+". ":"")+
+    (fresh?"": "No fresh live tick verified. ")+(state==="stream"&&!fresh?"Reconnect to refresh the sample.":detail);
+  el("connect-feed").disabled=state==="connecting"||state==="history"||(state==="stream"&&fresh);
+  el("disconnect-feed").disabled=!socket;
+  doc.querySelectorAll("[data-digit]").forEach((box,i)=>{
+    const count=s.counts[i];box.querySelector("small").textContent=pct(count,s.n);
+    box.querySelector(".digit-count").textContent=s.n?count+" ticks":"—";
+    box.querySelector(".digit-bar").style.width=s.n?100*count/s.n+"%":"0%";
+    box.classList.toggle("recent",s.last?.digit===i);
+  });
+}
+function clearConnection(){
+  generation++;timers.clearTimeout(timer);timer=null;
+  const old=socket;socket=null;
+  if(old){try{old.close()}catch{}}
+}
+function fail(message){
+  clearConnection();state="error";detail=message;render();
+}
+function deadline(ms,message){
+  timers.clearTimeout(timer);const id=generation;
+  timer=timers.setTimeout(()=>{if(id===generation)fail(message)},ms);
+}
+function connect(){
+  clearConnection(); rows=[];subscriptionId=null;pip=null;rejected=0;receivedLive=false;
+  state="connecting";detail="Requesting up to 1,000 public historical ticks plus live updates.";render();
+  const id=generation;
+  try{socket=new Socket(PUBLIC_URL)}catch{fail("Could not open public Deriv data endpoint.");return}
+  const w=socket;
+  deadline(20000,"Deriv public connection timed out. Retry when online.");
+  w.addEventListener("open",()=>{
+    if(id!==generation)return;
+    try{w.send(JSON.stringify(HISTORY_REQUEST))}catch{fail("Could not request public history.");return}
+    deadline(15000,"Public tick history timed out. No sample fabricated.");
+  });
+  w.addEventListener("message",event=>{
+    if(id!==generation)return;
+    let message;
+    try{message=JSON.parse(event.data)}catch{fail("Malformed provider response.");return}
+    if(message?.error){fail("Deriv rejected the public data request. Reconnect to try again.");return}
+    if(message?.msg_type==="history"){
+      if(subscriptionId!==null){fail("Unexpected duplicate history response.");return}
+      const result=parseHistory(message,now());
+      if(!result){fail("History rejected: invalid symbol, precision, timestamps or sample.");return}
+      rows=result.rows;subscriptionId=result.subscriptionId;pip=result.pip;
+      state="history"; detail="Provider returned "+rows.length+" historical ticks; waiting for a fresh live tick.";
+      deadline(20000,"No fresh live tick arrived. Reconnect to request a new history.");
+      render();return;
+    }
+    if(message?.msg_type!=="tick")return;
+    if(!subscriptionId){fail("Tick arrived before valid history.");return}
+    const tick=parseTick(message,subscriptionId,pip,now());
+    // On stale or corrupt messages the feed cannot claim fresh data.
+    if(!tick||!isFresh(tick.epoch,now())){rejected++;render();return}
+    const next=appendTick(rows,tick);
+    if(!next.accepted){rejected++;render();return}
+    rows=next.rows;receivedLive=true;state="stream";
+    detail=next.gap?"Detected a connection gap; restarted the observed sample.":"Receiving observed ticks from Deriv; no broker account connected.";
+    deadline(20000,"No new valid tick for 20 seconds. Reconnect for fresh history.");
+    render();
+  });
+  w.addEventListener("error",()=>{if(id===generation)fail("Public WebSocket failed. Check your internet connection.")});
+  w.addEventListener("close",()=>{if(id===generation){clearConnection();state="stopped";detail="Public feed closed. Reconnect to load a fresh sample.";render()}});
+}
+function disconnect(){
+  clearConnection();receivedLive=false;state="stopped";detail="Stopped. Last observed sample is retained, not live.";render();
+}
+el("connect-feed").addEventListener("click",connect);
+el("disconnect-feed").addEventListener("click",disconnect);
+el("tick-window").addEventListener("change",render);
+el("reference-digit").addEventListener("change",render);
+win.addEventListener("pagehide",()=>{if(socket)disconnect()});
+win.addEventListener("online",render);
+win.addEventListener("offline",()=>{if(socket)fail("Internet disconnected. Reconnect when online.")});
+const refresh=timers.setInterval(()=>{if(state==="stream")render()},1000);
+render();
+return {dispose(){clearConnection();timers.clearInterval(refresh);}};
+}

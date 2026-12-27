@@ -29,7 +29,15 @@
   <section class="status-grid" aria-label="Market feed status">
     <article class="stat"><div class="stat-head">CONNECTION <span id="feed-dot" class="dot grey"></span></div><strong id="feed-status">Not connected</strong><small id="feed-meta">Public data only; no account authorization.</small></article>
     <article class="stat"><div class="stat-head">LATEST PRICE <span class="dot grey"></span></div><strong id="market-value">Awaiting ticks</strong><small id="market-meta">No market values are being fabricated</small></article>
-    <article class="stat"><div class="stat-head">MODE <span class="dot green"></span></div><strong>Demo research only</strong><small>No broker account or order connection</small></article>
+    <article class="stat"><div class="stat-head">MODE <span class="dot green"></span></div><strong>Demo research only</strong><small>No broker order execution</small></article>
+  </section>
+  <section class="panel demo-account" id="demo-account">
+    <div class="panel-title"><div><h2>Deriv Demo Account</h2><p>Private account view · no order execution</p></div><span class="tag" id="demo-account-status" role="status">CHECKING SETUP</span></div>
+    <strong class="demo-balance" id="demo-balance">—</strong>
+    <p class="data-note" id="demo-account-detail">Checking secure account service.</p>
+    <div class="paper-controls"><form method="post" action="/api/deriv-account/start"><button type="submit" class="action" id="demo-sign-in" disabled>Connect Deriv demo</button></form>
+    <form method="post" action="/api/deriv-account/logout"><button type="submit" class="action secondary" id="demo-sign-out" disabled>Clear account view</button></form></div>
+    <p class="data-note">Deriv requires its trade authorization scope for account listing. This app uses it for one account read and discards the token; real accounts, orders, and transfers are not accessible here. Public data and paper trials do not need sign-in.</p>
   </section>
   <section class="panel" id="digits">
     <div class="panel-title"><div><h2>Digit Intelligence</h2><p>Public tick data · research only</p></div><span class="tag" id="digit-status">AWAITING DATA</span></div>
@@ -63,10 +71,10 @@
       <div id="paper-status" class="data-note" role="status">Generate a fresh Matches analysis to enable a paper trial.</div>
       <div class="paper-metrics"><div><small>SETTLED</small><b id="paper-settled">0</b></div><div><small>WIN</small><b id="paper-wins">0</b></div><div><small>LOSS</small><b id="paper-losses">0</b></div><div><small>VOID</small><b id="paper-voids">0</b></div><div><small>OBSERVED HIT RATE</small><b id="paper-rate">—</b></div></div>
       <div id="journal"><h3>Session paper journal</h3><p class="muted">Last 20 of up to 200 trials, newest first. Browser session only. Voids excluded from hit rate. No result is a live contract fill.</p><pre id="paper-journal" class="paper-journal">No trials recorded.</pre></div>
-      <div class="risk-line"><span>Live execution</span><b class="disabled">DISABLED</b></div><div class="risk-line"><span>Order permissions</span><b class="disabled">NONE</b></div>
+      <div class="risk-line"><span>Live execution</span><b class="disabled">DISABLED</b></div><div class="risk-line"><span>Order execution code</span><b class="disabled">NONE</b></div>
     </article>
   </section>
-  <footer><span>DERIV INTELLIGENCE AI · 0.5.1</span><span>Probability is not certainty. No guaranteed predictions.</span></footer>
+  <footer><span>DERIV INTELLIGENCE AI · 0.6.0</span><span>Probability is not certainty. No guaranteed predictions.</span></footer>
 </main>
 </div>
 </div>

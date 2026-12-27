@@ -78,3 +78,7 @@ footer{display:flex;justify-content:space-between;gap:12px;color:#71849a;font-si
  .paper-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}.paper-controls #paper-lock{flex:1 1 100%}.paper-controls #paper-reset{flex:1 1 100%}
 }
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+
+.demo-balance{display:block;font-size:19px;font-variant-numeric:tabular-nums;color:var(--blue-dark);overflow-wrap:anywhere}
+.demo-account form{margin:0;display:flex}.demo-account button{width:100%}
+@media(max-width:640px){.demo-account .paper-controls form{flex:1 1 42%}.demo-balance{font-size:16px}}

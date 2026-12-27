@@ -73,3 +73,54 @@ Backgrounding the page pauses the stream, invalidates the analysis snapshot,
 and voids any unsettled paper trial. Returning requires a manual reconnect
 and fresh research sample. Delayed callbacks from the closed connection are
 ignored. A gap reset also invalidates the prior analysis snapshot.
+
+## Demo account viewer (0.6.0; disabled unless configured)
+
+This separate account panel uses Deriv's OAuth Authorization Code + PKCE
+flow only for a single GET of the Options account list. Deriv currently
+requires the broad `trade` scope for that GET; this is not a provider-
+restricted read-only token. The app does not request account-management
+or payment scopes, does not create an authenticated trading WebSocket,
+and contains no order routing, account-changing API, or live execution.
+It filters strictly to active **demo** accounts on the server, masks
+identifiers, discards the provider access token after the one read, and
+shows a private ten-minute balance snapshot (not a streaming balance).
+
+Files in `api/deriv-account/` are Vercel server functions. Local Vite
+alone does not serve these API routes. The panel fails closed until the
+following SERVER-ONLY environment variables are configured on a reviewed,
+protected preview. Never put these in Vite variables, source, or chat:
+
+- `DERIV_DEMO_ACCOUNT_ENABLED=1` (otherwise disabled)
+- `DERIV_DEMO_ORIGIN=https://<exact protected preview host>` (no trailing slash)
+- `DERIV_OAUTH_CLIENT_ID` (registered OAuth app ID; no user credentials)
+- `DERIV_DEMO_COOKIE_KEY` (unique 32 random bytes, base64url encoded;
+  generate privately with `openssl rand -base64 32 | tr '+/' '-_' | tr -d '=\\n'`)
+
+Register the exact callback URL
+`https://<exact protected preview host>/api/deriv-account/callback`
+in the Deriv developer portal. Register only the required trade scope.
+The specific documented PKCE exchange uses the client ID and verifier. If
+the registered application requires a client secret, stop and verify that
+configuration privately before enabling it. Never
+grant payment or account management permissions. Do not initialize
+credentials or enable a production account panel until protected preview
+review and explicit approval. Browser session cookies are encrypted,
+host-only, HttpOnly, Secure and SameSite=Lax; start/logout POSTs require
+the exact configured origin. Clear account view deletes the transient
+snapshot, but does not revoke authorization at Deriv; users can revoke
+app authorization through Deriv. No provider tokens or raw account
+responses are logged or stored. Session cookies carry no access token.
+Sign-in is unverified against a real registered OAuth client until
+the user completes the private Deriv consent flow.
+
+Official docs:
+- https://developers.deriv.com/docs/intro/oauth/
+- https://developers.deriv.com/docs/options/get-accounts/
+- https://developers.deriv.com/docs/options/ws-public/
+
+The account-list reader is checked against the supplied Get Accounts response
+schema: data array, explicit demo/active status, numeric balance, currency,
+group and account identifier. Real/inactive records are discarded, not stored.
+Deriv lists both account types upstream; filtering is enforced by our server,
+not by a provider-level demo-only OAuth permission.

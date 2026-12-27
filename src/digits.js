@@ -1,12 +1,22 @@
 // Data-only statistical helpers for Deriv Options public ticks.
 export const SYMBOL = "R_100";
+// Confirmed on Deriv's public active_symbols endpoint on 2026-12-27.
+export const MARKETS = Object.freeze({
+  R_10:"Volatility 10 Index",R_25:"Volatility 25 Index",R_50:"Volatility 50 Index",
+  R_75:"Volatility 75 Index",R_100:"Volatility 100 Index",
+  "1HZ10V":"Volatility 10 (1s) Index","1HZ25V":"Volatility 25 (1s) Index",
+  "1HZ50V":"Volatility 50 (1s) Index","1HZ75V":"Volatility 75 (1s) Index",
+  "1HZ100V":"Volatility 100 (1s) Index",BOOM500:"Boom 500 Index",CRASH500:"Crash 500 Index"
+});
+export const isMarket = symbol => typeof symbol==="string" && Object.hasOwn(MARKETS,symbol);
 export const WINDOW_LIMIT = 1000;
 export const FRESH_SECONDS = 15;
 export const PUBLIC_URL = "wss://api.derivws.com/trading/v1/options/ws/public";
-export const HISTORY_REQUEST = Object.freeze({
-  ticks_history: SYMBOL, end: "latest", style: "ticks", count: WINDOW_LIMIT,
-  subscribe: 1, req_id: 1
-});
+export function historyRequest(symbol=SYMBOL){
+  if(!isMarket(symbol))throw new RangeError("Unsupported symbol");
+  return Object.freeze({ticks_history:symbol,end:"latest",style:"ticks",count:WINDOW_LIMIT,subscribe:1,req_id:1});
+}
+export const HISTORY_REQUEST=historyRequest();
 
 const validPip = pip => Number.isInteger(pip) && pip >= 0 && pip <= 10;
 export function lastDigit(quote, pip) {
@@ -25,9 +35,9 @@ function row(quote, epoch, pip, now) {
   return {quote, epoch, digit, pip};
 }
 
-export function parseHistory(message, now = Date.now()/1000) {
+export function parseHistory(message, now = Date.now()/1000, symbol=SYMBOL) {
   const {history, pip_size: pip, echo_req: echo, subscription} = message ?? {};
-  if (message?.msg_type !== "history" || echo?.ticks_history !== SYMBOL ||
+  if (!isMarket(symbol) || message?.msg_type !== "history" || echo?.ticks_history !== symbol ||
       message.req_id !== 1 || typeof subscription?.id !== "string" || !subscription.id ||
       !validPip(pip) || !Array.isArray(history?.prices) ||
       !Array.isArray(history?.times) || !history.prices.length ||
@@ -41,10 +51,10 @@ export function parseHistory(message, now = Date.now()/1000) {
   return {rows, subscriptionId: subscription.id, pip};
 }
 
-export function parseTick(message, subscriptionId, pip, now = Date.now()/1000) {
+export function parseTick(message, subscriptionId, pip, now = Date.now()/1000, symbol=SYMBOL) {
   const tick=message?.tick;
-  if (message?.msg_type !== "tick" || message.subscription?.id !== subscriptionId ||
-      !tick || tick.symbol !== SYMBOL || tick.pip_size !== pip) return null;
+  if (!isMarket(symbol) || message?.msg_type !== "tick" || message.subscription?.id !== subscriptionId ||
+      !tick || tick.symbol !== symbol || tick.pip_size !== pip) return null;
   return row(tick.quote,tick.epoch,pip,now);
 }
 
@@ -64,11 +74,31 @@ export function summarize(rows, window=WINDOW_LIMIT, reference=0) {
   if (!Number.isInteger(reference)||reference<0||reference>9) throw new RangeError("Unsupported digit");
   const sample=rows.slice(-window);
   const counts=Array(10).fill(0);
-  let gaps=0;
+  let gaps=0,rise=0,fall=0,unchanged=0;
   for(let i=0;i<sample.length;i++){
     counts[sample[i].digit]++;
-    if(i&&sample[i].epoch-sample[i-1].epoch>2) gaps++;
+    if(i){
+      if(sample[i].epoch-sample[i-1].epoch>2) gaps++;
+      if(sample[i].quote>sample[i-1].quote)rise++;
+      else if(sample[i].quote<sample[i-1].quote)fall++;
+      else unchanged++;
+    }
   }
   const even=counts.reduce((n,c,i)=>n+(i%2===0?c:0),0);
-  return {n:sample.length,counts,even,odd:sample.length-even,match:counts[reference],differ:sample.length-counts[reference],gaps,last:sample.at(-1)??null,first:sample[0]??null};
+  return {n:sample.length,counts,even,odd:sample.length-even,match:counts[reference],differ:sample.length-counts[reference],
+    over:counts.slice(reference+1).reduce((a,b)=>a+b,0),under:counts.slice(0,reference).reduce((a,b)=>a+b,0),equal:counts[reference],
+    rise,fall,unchanged,pairs:Math.max(0,sample.length-1),gaps,recent:sample.slice(-20).reverse().map(x=>x.digit),
+    last:sample.at(-1)??null,first:sample[0]??null};
+}
+
+// Frozen descriptive study; no forecast or strategy choice.
+export function analysisRows(s, family, reference){
+  switch(family){
+    case "parity": return [["Even",s.even,s.n],["Odd",s.odd,s.n]];
+    case "overUnder": return [["Over "+reference,s.over,s.n],["Under "+reference,s.under,s.n],["Equal "+reference,s.equal,s.n]];
+    case "match": return [["Match "+reference,s.match,s.n],["Other digits",s.differ,s.n]];
+    case "differ": return [["Differ "+reference,s.differ,s.n],["Equal "+reference,s.match,s.n]];
+    case "riseFall": return [["Rise",s.rise,s.pairs],["Fall",s.fall,s.pairs],["Unchanged",s.unchanged,s.pairs]];
+    default: throw new RangeError("Unsupported research family");
+  }
 }

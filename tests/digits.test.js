@@ -15,3 +15,24 @@ test("gap resets retained sample",()=>{const rows=parseHistory(history(),now).ro
 test("fresh data expires; future time rejected",()=>{assert.equal(isFresh(now,now+15),true);assert.equal(isFresh(now,now+16),false);assert.equal(isFresh(now+6,now),false);assert.equal(isFresh(undefined,now),false)});
 test("summary observed counts and parity, matching selected digit",()=>{const s=summarize(parseHistory(history(),now).rows,100,0);assert.equal(s.n,3);assert.equal(s.even,2);assert.equal(s.odd,1);assert.equal(s.match,1);assert.equal(s.differ,2);assert.equal(s.counts.reduce((a,b)=>a+b,0),s.n)});
 test("count window is bounded and gap disclosure",()=>{const rows=Array.from({length:1000},(_,i)=>({digit:i%10,epoch:100+i*2}));const next=appendTick(rows,{digit:9,epoch:2100});assert.equal(next.rows.length,1000);assert.equal(summarize(next.rows,100,9).n,100);assert.equal(summarize([{digit:0,epoch:1},{digit:1,epoch:8}],100,0).gaps,1);assert.equal(summarize([],100,0).n,0)});
+
+import {MARKETS,historyRequest,analysisRows} from "../src/digits.js";
+test("12 known public markets, exact symbol validation and no arbitrary request",()=>{
+ assert.equal(Object.keys(MARKETS).length,12);
+ assert.equal(historyRequest("1HZ10V").ticks_history,"1HZ10V");
+ assert.throws(()=>historyRequest("unsupported"),RangeError);
+ const h=history();h.echo_req.ticks_history="1HZ10V";
+ assert.equal(parseHistory(h,now),null);
+ assert.equal(parseHistory(h,now,"1HZ10V").rows.length,3);
+ const t=tick();t.tick.symbol="1HZ10V";
+ assert.equal(parseTick(t,"demo-fixture",2,now),null);
+ assert.equal(parseTick(t,"demo-fixture",2,now,"1HZ10V").digit,2);
+});
+test("over/under includes equality; rise/fall uses pairs including flat",()=>{
+ const rows=[{digit:4,quote:1.04,epoch:now-6},{digit:5,quote:1.05,epoch:now-4},{digit:5,quote:1.05,epoch:now-2},{digit:3,quote:1.03,epoch:now}];
+ const s=summarize(rows,100,4);
+ assert.deepEqual(analysisRows(s,"overUnder",4),[["Over 4",2,4],["Under 4",1,4],["Equal 4",1,4]]);
+ assert.deepEqual(analysisRows(s,"riseFall",4),[["Rise",1,3],["Fall",1,3],["Unchanged",1,3]]);
+ assert.deepEqual(s.recent,[3,5,5,4]);
+ assert.throws(()=>analysisRows(s,"unknown",4),RangeError);
+});

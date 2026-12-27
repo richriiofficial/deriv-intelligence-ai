@@ -26,7 +26,7 @@ treat UI labels as verified connectivity. No credentials belong in the repo.
 ## Milestone 2: public digit research
 Connect manually to Deriv's documented unauthenticated Options WebSocket
 (https://developers.deriv.com/docs/options/ws-public/). Only a public
-`ticks_history` subscription for Volatility 100 Index (R_100) is sent.
+`ticks_history` subscription for the selected supported index is sent.
 The browser requests up to 1,000 history ticks and subscribes to subsequent
 quotes. Actual counts, UTC timestamps, fixed-precision digits, rejected
 updates, and rolling descriptive frequencies are displayed. This is not an
@@ -37,3 +37,13 @@ not live. The provider may supply fewer history ticks than requested. Observed
 tick gaps are disclosed; a live gap over ten seconds restarts the sample.
 
 Run `npm test` for data-quality tests.
+
+## Video-inspired evidence scanner (0.3.0)
+Twelve markets were confirmed in Deriv's public active_symbols response on
+2026-12-27. A market switch disconnects and discards the prior sample before
+connecting to the next market. Recent digits are newest first. The Generate
+analysis button freezes a full fresh rolling sample and shows observed counts
+for the selected contract family: even/odd, over/under/equal, match/differ,
+or consecutive rise/fall/unchanged. The rise/fall denominator is adjacent
+pairs, not ticks. No artificial confidence scores, bets, stake sizing, order
+execution, or proprietary implementation are included.

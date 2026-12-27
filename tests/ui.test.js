@@ -12,7 +12,7 @@ class Control {
 }
 function fixture(){
  const els=Object.fromEntries([...html.matchAll(/id="([^"]+)"/g)].map(m=>[m[1],new Control()]));
- els["tick-window"].value="1000";els["reference-digit"].value="0";
+ els["tick-window"].value="1000";els["reference-digit"].value="0";els["market-symbol"].value="R_100";els["contract-family"].value="match";
  const boxes=[...html.matchAll(/data-digit="(\d+)"/g)].map(()=>{let node=new Control();const children={"small":new Control(),".digit-count":new Control(),".digit-bar":new Control()};node.querySelector=key=>children[key];return node});
  const doc={getElementById:id=>els[id]??null,querySelectorAll:q=>q==="[data-digit]"?boxes:[]};
  const win=new Control();let current=1798355000,refresh=null,deadline=null;
@@ -39,3 +39,28 @@ test("dashboard starts empty, requests only public history, and displays data wi
  s.message(f.live);assert.equal(e["sample-n"].textContent,"0 / 100 observed");f.ui.dispose();
 });
 test("invalid history and connection timeout fail closed",()=>{const f=fixture(),e=f.els;e["connect-feed"].emit("click");let s=f.sockets[0];s.emit("open");delete f.h.pip_size;s.message(f.h);assert.equal(e["feed-status"].textContent,"Feed unavailable");assert.equal(e["sample-n"].textContent,"0 / 1000 observed");assert.equal(s.closed,true);e["connect-feed"].emit("click");f.timeout();assert.equal(e["feed-status"].textContent,"Feed unavailable");assert.equal(f.sockets[1].closed,true);f.ui.dispose()});
+
+test("snapshot requires fresh full sample and switching symbols invalidates old stream",()=>{
+ const f=fixture(),e=f.els;
+ e["tick-window"].value="100";e["tick-window"].emit("change");
+ e["connect-feed"].emit("click");const s=f.sockets[0];s.emit("open");
+ f.h.history.prices=Array.from({length:100},()=>100.15);
+ f.h.history.times=Array.from({length:100},(_,i)=>f.live.tick.epoch-200+i*2);
+ s.message(f.h);
+ assert.equal(e["generate-analysis"].disabled,true);
+ s.message(f.live);
+ assert.equal(e["generate-analysis"].disabled,false);
+ e["reference-digit"].value="5";e["reference-digit"].emit("change");
+ e["generate-analysis"].emit("click");
+ assert.match(e["analysis-values"].textContent,/Match 5: 99 \/ 100 \(99.0%\)/);
+ assert.match(e["analysis-summary"].textContent,/Not a next-tick forecast/);
+ const saved=e["analysis-values"].textContent;
+ f.live.tick.epoch+=2;f.advance(2);s.message(f.live);
+ assert.equal(e["analysis-values"].textContent,saved);
+ e["market-symbol"].value="1HZ10V";e["market-symbol"].emit("change");
+ assert.equal(s.closed,true);assert.equal(e["sample-n"].textContent,"0 / 100 observed");
+ assert.equal(e["analysis-values"].textContent,"");
+ e["connect-feed"].emit("click");const s2=f.sockets[1];s2.emit("open");
+ assert.equal(s2.sent[0].ticks_history,"1HZ10V");
+ s.message(f.live);assert.equal(e["sample-n"].textContent,"0 / 100 observed");f.ui.dispose();
+});

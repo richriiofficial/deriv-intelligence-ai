@@ -60,6 +60,8 @@ function render(){
   el("paper-settled").textContent=String(ps.n);el("paper-wins").textContent=String(ps.wins);
   el("paper-losses").textContent=String(ps.losses);el("paper-voids").textContent=String(ps.voids);
   el("paper-rate").textContent=pct(ps.wins,ps.n);
+  doc.querySelectorAll("[data-market]").forEach(button=>button.setAttribute("aria-pressed",String(button.getAttribute("data-market")===symbol)));
+  doc.querySelectorAll("[data-family]").forEach(button=>button.setAttribute("aria-pressed",String(button.getAttribute("data-family")===el("contract-family").value)));
   el("paper-status").textContent=pendingTrial
     ? "PAPER TRIAL LOCKED: "+MARKETS[pendingTrial.symbol]+" · Match "+pendingTrial.digit+" · awaiting exact next observation."
     : !paperSupported(symbol)?"This market's tick cadence is not modelled; paper trials disabled.":paperMessage;
@@ -145,13 +147,22 @@ function selectionChanged(){snapshot=null;render()}
 el("tick-window").addEventListener("change",selectionChanged);
 el("reference-digit").addEventListener("change",selectionChanged);
 el("contract-family").addEventListener("change",selectionChanged);
-el("market-symbol").addEventListener("change",()=>{
+function selectMarket(){
   const next=el("market-symbol").value;
   if(!isMarket(next)){el("market-symbol").value=symbol;return}
   if(next===symbol)return;
   clearConnection();symbol=next;rows=[];subscriptionId=null;pip=null;rejected=0;receivedLive=false;snapshot=null;
   state="idle";detail="Selected "+MARKETS[symbol]+". Connect to load a separate sample.";render();
-});
+}
+el("market-symbol").addEventListener("change",selectMarket);
+doc.querySelectorAll("[data-market]").forEach(button=>button.addEventListener("click",()=>{
+  const value=button.getAttribute("data-market");
+  if(isMarket(value)){el("market-symbol").value=value;selectMarket();}
+}));
+doc.querySelectorAll("[data-family]").forEach(button=>button.addEventListener("click",()=>{
+  const value=button.getAttribute("data-family");
+  if(["parity","overUnder","match","differ","riseFall"].includes(value)){el("contract-family").value=value;selectionChanged();}
+}));
 el("generate-analysis").addEventListener("click",()=>{
   const s=summarize(rows,windowSize(),reference());
   if(state!=="stream"||!receivedLive||!isFresh(s.last?.epoch,now())||s.n!==windowSize())return;

@@ -6,15 +6,19 @@ import {HISTORY_REQUEST,PUBLIC_URL} from "../src/digits.js";
 
 const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
 class Control {
-  constructor(value=""){this.value=value;this.textContent="";this.disabled=false;this.className="";this.events={};this.style={};this.classList={toggle(){},add(){},remove(){}}}
+  constructor(value=""){this.value=value;this.textContent="";this.disabled=false;this.className="";this.events={};this.attrs={};this.style={};this.classList={toggle(){},add(){},remove(){}}}
   addEventListener(name,fn){this.events[name]=fn}
   emit(name,data={}){this.events[name]?.(data)}
+  setAttribute(key,value){this.attrs[key]=String(value)}
+  getAttribute(key){return this.attrs[key]??null}
 }
 function fixture(){
  const els=Object.fromEntries([...html.matchAll(/id="([^"]+)"/g)].map(m=>[m[1],new Control()]));
  els["tick-window"].value="1000";els["reference-digit"].value="0";els["market-symbol"].value="R_100";els["contract-family"].value="match";
  const boxes=[...html.matchAll(/data-digit="(\d+)"/g)].map(()=>{let node=new Control();const children={"small":new Control(),".digit-count":new Control(),".digit-bar":new Control()};node.querySelector=key=>children[key];return node});
- const doc={getElementById:id=>els[id]??null,querySelectorAll:q=>q==="[data-digit]"?boxes:[]};
+ const marketChips=[...html.matchAll(/data-market="([^"]+)"/g)].map(m=>{const n=new Control();n.setAttribute("data-market",m[1]);return n});
+ const familyChips=[...html.matchAll(/data-family="([^"]+)"/g)].map(m=>{const n=new Control();n.setAttribute("data-family",m[1]);return n});
+ const doc={getElementById:id=>els[id]??null,querySelectorAll:q=>q==="[data-digit]"?boxes:q==="[data-market]"?marketChips:q==="[data-family]"?familyChips:[]};
  const win=new Control();let current=1798355000,refresh=null,deadline=null;
  const timers={setInterval:f=>(refresh=f,1),clearInterval(){refresh=null},setTimeout:f=>(deadline=f,2),clearTimeout(){deadline=null}};
  const sockets=[];
@@ -22,7 +26,7 @@ function fixture(){
  const ui=initDashboard({doc,win,Socket,now:()=>current,timers});
  const h={msg_type:"history",req_id:1,echo_req:{ticks_history:"R_100"},pip_size:2,history:{prices:[100.12,100.1,100.09],times:[current-6,current-4,current-2]},subscription:{id:"fixture"}};
  const live={msg_type:"tick",subscription:{id:"fixture"},tick:{quote:100.12,pip_size:2,epoch:current,symbol:"R_100"}};
- return {els,boxes,sockets,ui,h,live,win,advance(seconds){current+=seconds;refresh?.()},timeout(){deadline?.()}};
+ return {els,boxes,marketChips,familyChips,sockets,ui,h,live,win,advance(seconds){current+=seconds;refresh?.()},timeout(){deadline?.()}};
 }
 test("dashboard starts empty, requests only public history, and displays data without prediction",()=>{
  const f=fixture(),e=f.els;assert.equal(e["digit-status"].textContent,"AWAITING DATA");assert.equal(e["sample-n"].textContent,"0 / 1000 observed");assert.equal(f.boxes.length,10);
@@ -89,4 +93,16 @@ test("paper match is locked before next tick, settles once, voids on switch",()=
  e["market-symbol"].value="1HZ10V";e["market-symbol"].emit("change");
  assert.equal(e["paper-voids"].textContent,"1");assert.equal(e["paper-rate"].textContent,"100.0%");
  assert.match(e["paper-journal"].textContent,/Match 2 \| VOID/);f.ui.dispose();
+});
+
+test("market and contract chips preserve selected state and safe switching",()=>{
+ const f=fixture(),e=f.els;assert.equal(f.marketChips.length,12);assert.equal(f.familyChips.length,5);
+ const v100=f.marketChips.find(x=>x.getAttribute("data-market")==="R_100");
+ const v10=f.marketChips.find(x=>x.getAttribute("data-market")==="1HZ10V");
+ assert.equal(v100.getAttribute("aria-pressed"),"true");
+ e["connect-feed"].emit("click");const s=f.sockets[0];s.emit("open");s.message(f.h);s.message(f.live);
+ v10.emit("click");assert.equal(s.closed,true);assert.equal(v10.getAttribute("aria-pressed"),"true");
+ assert.equal(v100.getAttribute("aria-pressed"),"false");assert.equal(e["sample-n"].textContent,"0 / 1000 observed");
+ const parity=f.familyChips.find(x=>x.getAttribute("data-family")==="parity");parity.emit("click");
+ assert.equal(e["contract-family"].value,"parity");assert.equal(parity.getAttribute("aria-pressed"),"true");f.ui.dispose();
 });

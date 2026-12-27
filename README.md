@@ -58,3 +58,10 @@ trials (shows 20) and separates settled wins/losses from voids. A single paper
 win is not evidence of predictive edge, and results do not represent broker
 contract execution or actual P&L. Boom/Crash paper trials are disabled until
 their cadence is modelled.
+
+## Light dashboard (0.5.0)
+Original Deriv Intelligence AI identity, light surfaces, blue interactive
+controls, mobile-first compact market and contract-family chips. The
+selected chip updates the same guarded logic as the prior select controls;
+the scanner appears before the detailed digit grid. No data or order
+permissions changed. System fonts avoid external font requests.

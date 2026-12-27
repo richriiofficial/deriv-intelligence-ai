@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<meta name="theme-color" content="#080d18" />
+<meta name="theme-color" content="#f4f7fb" />
 <meta name="description" content="Deriv Intelligence AI — evidence-led digit analysis, demo strategy testing and disciplined risk controls." />
 <title>Deriv Intelligence AI</title>
   <script type="module" src="/src/main.js"></script>
@@ -11,54 +11,54 @@
 <body>
 <div id="app">
 <header class="topbar">
-  <a class="brand" href="#" aria-label="Deriv Intelligence AI home"><span class="brand-mark">D<span>AI</span></span><span>DERIV <b>INTELLIGENCE AI</b><small>MARKET RESEARCH WORKSPACE</small></span></a>
-  <div class="top-actions"><span class="mode-pill"><i></i> RESEARCH ONLY</span><button class="profile" aria-label="Profile">R</button></div>
+  <a class="brand" href="#" aria-label="Deriv Intelligence AI home"><span class="brand-mark" aria-hidden="true">DI</span><span>DERIV <b>INTELLIGENCE AI</b><small>DERIV DIGIT ANALYSIS</small></span></a>
+  <div class="top-actions"><span class="mode-pill"><i></i> RESEARCH ONLY</span></div>
 </header>
 <div class="layout">
 <aside class="sidebar">
-  <div class="side-label">WORKSPACE</div>
+  
   <a class="nav active" href="#"><span>◫</span> Overview</a>
   <a class="nav" href="#digits"><span>▦</span> Digit intelligence</a>
   <a class="nav" href="#strategies"><span>⌘</span> Strategy builder <em>SOON</em></a>
   <a class="nav" href="#simulator"><span>◷</span> Simulator</a>
   <a class="nav" href="#journal"><span>▤</span> Paper journal</a>
-  <div class="side-bottom"><div class="side-label">SYSTEM</div><div class="system-state"><i></i><span>Core workspace online</span></div><p>Milestone 2 · Tick research</p><small>Build 0.4.0</small></div>
+  
 </aside>
 <main>
-  <section class="welcome"><div><div class="eyebrow">INTELLIGENCE FIRST. EXECUTION SECOND.</div><h1>See the numbers.<br><span>Question the pattern.</span></h1><p>A disciplined workspace for Deriv digit-market research, probability testing and demo strategy development.</p></div><div class="welcome-art"><div class="orb"></div><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><span class="art-label">DATA / EVIDENCE / CONTROL</span></div></section>
-  <section class="status-grid">
-    <article class="stat"><div class="stat-head">CONNECTION STATUS <span id="feed-dot" class="dot grey"></span></div><strong id="feed-status">Not connected</strong><small id="feed-meta">Public data only; no account authorization.</small></article>
-    <article class="stat"><div class="stat-head">MARKET FEED <span class="dot grey"></span></div><strong id="market-value">Awaiting ticks</strong><small id="market-meta">No market values are being fabricated</small></article>
-    <article class="stat"><div class="stat-head">OPERATING MODE <span class="dot green"></span></div><strong>Demo research only</strong><small>No broker account or order connection</small></article>
+
+  <section class="status-grid" aria-label="Market feed status">
+    <article class="stat"><div class="stat-head">CONNECTION <span id="feed-dot" class="dot grey"></span></div><strong id="feed-status">Not connected</strong><small id="feed-meta">Public data only; no account authorization.</small></article>
+    <article class="stat"><div class="stat-head">LATEST PRICE <span class="dot grey"></span></div><strong id="market-value">Awaiting ticks</strong><small id="market-meta">No market values are being fabricated</small></article>
+    <article class="stat"><div class="stat-head">MODE <span class="dot green"></span></div><strong>Demo research only</strong><small>No broker account or order connection</small></article>
   </section>
   <section class="panel" id="digits">
-    <div class="panel-title"><div><div class="eyebrow">MODULE 01</div><h2>Digit intelligence</h2><p>Measure outcomes before making a claim about probability.</p></div><span class="tag" id="digit-status">AWAITING DATA</span></div>
+    <div class="panel-title"><div><h2>Digit Intelligence</h2><p>Public tick data · research only</p></div><span class="tag" id="digit-status">AWAITING DATA</span></div>
     <div class="feed-controls">
-      <div><label>Market<select id="market-symbol"><option value="R_10">Volatility 10</option><option value="R_25">Volatility 25</option><option value="R_50">Volatility 50</option><option value="R_75">Volatility 75</option><option value="R_100" selected>Volatility 100</option><option value="1HZ10V">Volatility 10 (1s)</option><option value="1HZ25V">Volatility 25 (1s)</option><option value="1HZ50V">Volatility 50 (1s)</option><option value="1HZ75V">Volatility 75 (1s)</option><option value="1HZ100V">Volatility 100 (1s)</option><option value="BOOM500">Boom 500</option><option value="CRASH500">Crash 500</option></select></label><small>Deriv Options public feed • no account, no key</small></div>
+      <div class="market-picker"><div class="field-caption">MARKET</div><select id="market-symbol" hidden aria-hidden="true" tabindex="-1"><option value="R_10">Volatility 10</option><option value="R_25">Volatility 25</option><option value="R_50">Volatility 50</option><option value="R_75">Volatility 75</option><option value="R_100" selected>Volatility 100</option><option value="1HZ10V">Volatility 10 (1s)</option><option value="1HZ25V">Volatility 25 (1s)</option><option value="1HZ50V">Volatility 50 (1s)</option><option value="1HZ75V">Volatility 75 (1s)</option><option value="1HZ100V">Volatility 100 (1s)</option><option value="BOOM500">Boom 500</option><option value="CRASH500">Crash 500</option></select><div class="chip-group" role="group" aria-label="Select market"><button type="button" class="chip" data-market="R_10" aria-label="Volatility 10" aria-pressed="false">V10</button><button type="button" class="chip" data-market="R_25" aria-label="Volatility 25" aria-pressed="false">V25</button><button type="button" class="chip" data-market="R_50" aria-label="Volatility 50" aria-pressed="false">V50</button><button type="button" class="chip" data-market="R_75" aria-label="Volatility 75" aria-pressed="false">V75</button><button type="button" class="chip" data-market="R_100" aria-label="Volatility 100" aria-pressed="true">V100</button><button type="button" class="chip" data-market="1HZ10V" aria-label="Volatility 10 (1s)" aria-pressed="false">V10 1s</button><button type="button" class="chip" data-market="1HZ25V" aria-label="Volatility 25 (1s)" aria-pressed="false">V25 1s</button><button type="button" class="chip" data-market="1HZ50V" aria-label="Volatility 50 (1s)" aria-pressed="false">V50 1s</button><button type="button" class="chip" data-market="1HZ75V" aria-label="Volatility 75 (1s)" aria-pressed="false">V75 1s</button><button type="button" class="chip" data-market="1HZ100V" aria-label="Volatility 100 (1s)" aria-pressed="false">V100 1s</button><button type="button" class="chip" data-market="BOOM500" aria-label="Boom 500" aria-pressed="false">Boom 500</button><button type="button" class="chip" data-market="CRASH500" aria-label="Crash 500" aria-pressed="false">Crash 500</button></div><small>Deriv public feed · no account or key</small></div>
       <button class="action" id="connect-feed">Connect public feed</button>
       <button class="action secondary" id="disconnect-feed" disabled>Disconnect</button>
       <label>Rolling window<select id="tick-window"><option value="100">100 ticks</option><option value="250">250 ticks</option><option value="1000" selected>1,000 ticks</option></select></label>
+    </div>
+    <div class="scanner-panel">
+      <div><h3>Evidence scanner</h3><p class="muted">Analyze the current sample without predicting the next tick.</p></div>
+      <div class="scanner-controls"><div class="contract-picker"><div class="field-caption">CONTRACT RESEARCH</div><select id="contract-family" hidden aria-hidden="true" tabindex="-1"><option value="parity">Even / Odd</option><option value="overUnder">Over / Under</option><option value="match" selected>Matches</option><option value="differ">Differs</option><option value="riseFall">Rise / Fall</option></select><div class="chip-group" role="group" aria-label="Select contract research"><button type="button" class="chip" data-family="parity" aria-pressed="false">Even / Odd</button><button type="button" class="chip" data-family="overUnder" aria-pressed="false">Over / Under</button><button type="button" class="chip" data-family="match" aria-pressed="true">Matches</button><button type="button" class="chip" data-family="differ" aria-pressed="false">Differs</button><button type="button" class="chip" data-family="riseFall" aria-pressed="false">Rise / Fall</button></div></div><label>Reference digit / threshold<select id="reference-digit"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option></select></label><button class="action" id="generate-analysis" disabled>Generate analysis</button></div>
+      <div class="analysis-result" id="analysis-summary" role="status">Connect to a fresh, full sample to generate a historical snapshot.</div>
+      <div id="analysis-values" class="analysis-values"></div>
     </div>
     <div class="live-evidence"><div><small>ACTUAL SAMPLE</small><strong id="sample-n">0</strong></div><div><small>FIRST TICK UTC</small><strong id="sample-from">—</strong></div><div><small>LAST TICK UTC</small><strong id="sample-time">—</strong></div><div><small>LAST DIGIT</small><strong id="last-digit">—</strong></div></div>
     <div class="digit-row" aria-label="Observed frequencies of digits zero through nine"><div class="digit" data-digit="0"><b>0</b><small>—</small><span class="digit-count">—</span><div class="digit-track"><div class="digit-bar"></div></div></div><div class="digit" data-digit="1"><b>1</b><small>—</small><span class="digit-count">—</span><div class="digit-track"><div class="digit-bar"></div></div></div><div class="digit" data-digit="2"><b>2</b><small>—</small><span class="digit-count">—</span><div class="digit-track"><div class="digit-bar"></div></div></div><div class="digit" data-digit="3"><b>3</b><small>—</small><span class="digit-count">—</span><div class="digit-track"><div class="digit-bar"></div></div></div><div class="digit" data-digit="4"><b>4</b><small>—</small><span class="digit-count">—</span><div class="digit-track"><div class="digit-bar"></div></div></div><div class="digit" data-digit="5"><b>5</b><small>—</small><span class="digit-count">—</span><div class="digit-track"><div class="digit-bar"></div></div></div><div class="digit" data-digit="6"><b>6</b><small>—</small><span class="digit-count">—</span><div class="digit-track"><div class="digit-bar"></div></div></div><div class="digit" data-digit="7"><b>7</b><small>—</small><span class="digit-count">—</span><div class="digit-track"><div class="digit-bar"></div></div></div><div class="digit" data-digit="8"><b>8</b><small>—</small><span class="digit-count">—</span><div class="digit-track"><div class="digit-bar"></div></div></div><div class="digit" data-digit="9"><b>9</b><small>—</small><span class="digit-count">—</span><div class="digit-track"><div class="digit-bar"></div></div></div></div>
     <div class="parity-grid">
       <div><small>EVEN</small><b id="even-rate">—</b></div><div><small>ODD</small><b id="odd-rate">—</b></div>
-      <label>Reference digit / threshold<select id="reference-digit"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option></select></label>
+      
       <div><small>MATCH</small><b id="match-rate">—</b></div><div><small>DIFFER</small><b id="differ-rate">—</b></div>
     </div>
     <div class="recent-panel"><small>RECENT DIGITS · NEWEST FIRST</small><div id="recent-digits" class="recent-digits">—</div></div>
-    <div class="scanner-panel">
-      <div><div class="eyebrow">EVIDENCE SCANNER</div><h3>Generate analysis</h3><p class="muted">Freeze the observed sample at this moment. No prediction score or recommended trade.</p></div>
-      <div class="scanner-controls"><label>Contract research<select id="contract-family"><option value="parity">Even / Odd</option><option value="overUnder">Over / Under</option><option value="match" selected>Matches</option><option value="differ">Differs</option><option value="riseFall">Rise / Fall</option></select></label><button class="action" id="generate-analysis" disabled>Generate analysis</button></div>
-      <div class="analysis-result" id="analysis-summary" role="status">Connect to a fresh, full sample to generate a historical snapshot.</div>
-      <div id="analysis-values" class="analysis-values"></div>
-    </div>
     <p id="data-note" class="data-note" role="status">Connect to request market data. Observed frequencies are not probabilities of the next tick.</p>
     <p class="data-source"><a href="https://developers.deriv.com/docs/options/ws-public/" target="_blank" rel="noopener noreferrer">Deriv public API</a> · Browser session only; no trade or prediction action.</p>
   </section>
   <section class="lower-grid">
-    <article class="panel" id="strategies"><div class="eyebrow">MODULE 02</div><h2>Strategy workspace</h2><p class="muted">Blockly-style visual strategy building is planned after the market-data foundation.</p><div class="placeholder"><span>＋</span> Strategy canvas not active yet</div></article>
-    <article class="panel" id="simulator"><div class="eyebrow">MODULE 03</div><h2>Paper Match simulator</h2><p class="muted">Lock your selected digit before the next tick. Only supported Volatility 1s/2s markets; no stake, payout, account or broker order.</p>
+    <article class="panel planned-panel" id="strategies"><h3>Strategy workspace</h3><p class="muted">Visual strategy builder · planned next.</p></article>
+    <article class="panel" id="simulator"><h2>Paper Match simulator</h2><p class="muted">Lock your selected digit before the next tick. Only supported Volatility 1s/2s markets; no stake, payout, account or broker order.</p>
       <div class="paper-controls"><button class="action" id="paper-lock" disabled>Lock next-tick paper trial</button><button class="action secondary" id="paper-reset" disabled>Clear session journal</button></div>
       <div id="paper-status" class="data-note" role="status">Generate a fresh Matches analysis to enable a paper trial.</div>
       <div class="paper-metrics"><div><small>SETTLED</small><b id="paper-settled">0</b></div><div><small>WIN</small><b id="paper-wins">0</b></div><div><small>LOSS</small><b id="paper-losses">0</b></div><div><small>VOID</small><b id="paper-voids">0</b></div><div><small>OBSERVED HIT RATE</small><b id="paper-rate">—</b></div></div>
@@ -66,7 +66,7 @@
       <div class="risk-line"><span>Live execution</span><b class="disabled">DISABLED</b></div><div class="risk-line"><span>Order permissions</span><b class="disabled">NONE</b></div>
     </article>
   </section>
-  <footer><span>DERIV INTELLIGENCE AI <b>·</b> MILESTONE 2</span><span>Probability is not certainty. No guaranteed predictions.</span></footer>
+  <footer><span>DERIV INTELLIGENCE AI · 0.5.0</span><span>Probability is not certainty. No guaranteed predictions.</span></footer>
 </main>
 </div>
 </div>

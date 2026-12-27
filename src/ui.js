@@ -15,16 +15,51 @@ let socket=null, rows=[], subscriptionId=null, pip=null, receivedLive=false;
 let state="idle", detail="Connect to request public Volatility 100 tick history.", rejected=0, timer=null, generation=0;
 let symbol=isMarket(el("market-symbol").value)?el("market-symbol").value:SYMBOL;
 let snapshot=null;
+const AUTO_LIMIT=30;
+let auto={state:"stopped",config:null,attempts:0,detail:"Connect the public feed and choose Matches. Requires a full continuous sample."};
 let pendingTrial=null,paperRecords=[],paperMessage="Generate a fresh Matches analysis to enable a paper trial.";
 const hidden=()=>doc.visibilityState==="hidden";
 const windowSize=()=>Number(el("tick-window").value);
 const reference=()=>Number(el("reference-digit").value);
 const pct=(c,n)=>n===0?"—":(100*c/n).toFixed(1)+"%";
 const timestamp=t=>t?new Date(t.epoch*1000).toISOString().replace("T"," ").replace(".000Z"," UTC"):"—";
+function autoStop(reason,status="stopped"){
+  if(auto.state==="running"||auto.state==="paused"){
+    auto={...auto,state:status,detail:reason};
+    if(pendingTrial?.mode==="auto")recordPaper(voidTrial(pendingTrial,reason));
+  }
+}
+function autoEligible(s,fresh){
+  return fresh&&s.n===windowSize()&&s.gaps===0&&paperSupported(symbol)&&el("contract-family").value==="match";
+}
+function makeSnapshot(s){
+  const family=el("contract-family").value;
+  return {market:MARKETS[symbol],symbol,family,reference:reference(),last:s.last,n:s.n,outcomes:analysisRows(s,family,reference()),
+    pairNote:family==="riseFall"?(s.cadence===null?s.pairs+" adjacent observed quote pairs; cadence unknown.":s.pairs+" eligible "+s.cadence+"s pairs; "+s.gaps+" skipped."):null};
+}
+function autoLock(s){
+  if(auto.state!=="running"||pendingTrial)return;
+  if(auto.attempts>=AUTO_LIMIT){autoStop("Fixed 30-attempt paper run complete.","complete");return}
+  const c=auto.config;
+  if(c.symbol!==symbol||c.digit!==reference()||c.window!==windowSize()||!autoEligible(s,!hidden()&&state==="stream"&&receivedLive&&isFresh(s.last?.epoch,now()))){
+    autoStop("Sample or settings changed. Start a new run after fresh analysis.");return
+  }
+  if(s.last?.epoch===auto.lastAnchor){auto.detail="Waiting for a new anchor tick.";return}
+  const trial=lockTrial(symbol,c.digit,s.last,now());
+  if(!trial){auto.detail="Waiting for a timely next observation.";return}
+  snapshot=makeSnapshot(s);
+  pendingTrial=Object.freeze({...trial,mode:"auto"});
+  auto.attempts++;auto.lastAnchor=trial.anchorUTC;
+  auto.detail="Analyzing and recording next-observation paper trials sequentially.";
+}
 function recordPaper(result){
   if(!result)return;
   paperRecords=[...paperRecords,result].slice(-200);pendingTrial=null;
   paperMessage=result.outcome+" — "+result.reason;
+  if(result.mode==="auto"&&auto.state==="running"){
+    if(result.outcome==="VOID")autoStop(result.reason);
+    else if(auto.attempts>=AUTO_LIMIT)autoStop("Fixed 30-attempt paper run complete.","complete");
+  }
 }
 function render(){
   const s=summarize(rows,windowSize(),reference(),symbol);
@@ -56,8 +91,19 @@ function render(){
   const matchReady=!!snapshot&&snapshot.family==="match"&&snapshot.symbol===symbol&&snapshot.reference===reference()
     &&el("contract-family").value==="match"&&fresh&&s.n===windowSize()&&paperSupported(symbol);
   const canLock=matchReady&&!pendingTrial&&!!lockTrial(symbol,reference(),s.last,now());
-  el("paper-lock").disabled=!canLock;
-  el("paper-reset").disabled=!!pendingTrial||!paperRecords.length;
+  if(auto.state==="running"&&!autoEligible(s,fresh))autoStop("Sample or feed no longer eligible. Start again with fresh continuous ticks.");
+  const autoActive=auto.state==="running"||auto.state==="paused";
+  el("auto-state").textContent=auto.state.toUpperCase();
+  el("auto-state").className="tag "+auto.state;
+  el("auto-progress").textContent=auto.attempts+" / "+AUTO_LIMIT+" attempts";
+  el("auto-config").textContent=auto.config?MARKETS[auto.config.symbol]+" · Match "+auto.config.digit+" · "+auto.config.window+" ticks":MARKETS[symbol]+" · Match "+reference()+" · "+windowSize()+" ticks";
+  el("auto-start").textContent=auto.state==="paused"?"Resume paper run":"Start paper run";
+  el("auto-start").disabled=auto.state==="running"||!!pendingTrial||!autoEligible(s,fresh)||!lockTrial(symbol,reference(),s.last,now())||(auto.state==="paused"&&auto.lastAnchor===s.last?.epoch);
+  el("auto-pause").disabled=auto.state!=="running";
+  el("auto-stop").disabled=!autoActive;
+  el("auto-detail").textContent=auto.detail;
+  el("paper-lock").disabled=!canLock||autoActive;
+  el("paper-reset").disabled=autoActive||!!pendingTrial||!paperRecords.length;
   const ps=paperStats(paperRecords);
   el("paper-settled").textContent=String(ps.n);el("paper-wins").textContent=String(ps.wins);
   el("paper-losses").textContent=String(ps.losses);el("paper-voids").textContent=String(ps.voids);
@@ -68,7 +114,7 @@ function render(){
     ? "PAPER TRIAL LOCKED: "+MARKETS[pendingTrial.symbol]+" · Match "+pendingTrial.digit+" · awaiting exact next observation."
     : !paperSupported(symbol)?"This market's tick cadence is not modelled; paper trials disabled.":paperMessage;
   el("paper-journal").textContent=paperRecords.length?paperRecords.slice(-20).reverse().map(r=>
-    new Date(r.lockedAt*1000).toISOString()+" | "+r.symbol+" | Match "+r.digit+" | "+r.outcome+
+    new Date(r.lockedAt*1000).toISOString()+" | "+r.symbol+" | "+(r.mode==="auto"?"AUTO ":"")+"Match "+r.digit+" | "+r.outcome+
     (r.observedDigit===null?"":" (observed "+r.observedDigit+")")+" | "+r.reason).join("\n"):"No trials recorded.";
   el("recent-digits").textContent=s.recent.length?s.recent.join("  ·  "):"—";
   if(snapshot){
@@ -86,6 +132,7 @@ function render(){
   });
 }
 function clearConnection(reason){
+  autoStop(reason??"Feed disconnected or reset. Start again after reconnecting.");
   if(pendingTrial)recordPaper(voidTrial(pendingTrial,reason));
   else if(snapshot)paperMessage="Reconnect and generate a fresh Matches analysis.";
   snapshot=null;
@@ -139,6 +186,7 @@ function connect(){
     rows=next.rows;receivedLive=true;state="stream";
     if(next.gap){snapshot=null;if(!pendingTrial)paperMessage="Connection gap: generate a fresh Matches analysis when the sample is full."; }
     if(pendingTrial){const result=settleTrial(pendingTrial,symbol,tick,now());if(result)recordPaper(result)}
+    if(auto.state==="running")autoLock(summarize(rows,windowSize(),reference(),symbol));
     detail=next.gap?"Detected a connection gap; restarted the observed sample.":"Receiving observed ticks from Deriv; no broker account connected.";
     deadline(20000,"No new valid tick for 20 seconds. Reconnect for fresh history.");
     render();
@@ -158,7 +206,7 @@ function disconnect(){
 }
 el("connect-feed").addEventListener("click",connect);
 el("disconnect-feed").addEventListener("click",disconnect);
-function selectionChanged(){snapshot=null;render()}
+function selectionChanged(){autoStop("Selection changed. Start a new paper run.");snapshot=null;render()}
 el("tick-window").addEventListener("change",selectionChanged);
 el("reference-digit").addEventListener("change",selectionChanged);
 el("contract-family").addEventListener("change",selectionChanged);
@@ -181,20 +229,39 @@ doc.querySelectorAll("[data-family]").forEach(button=>button.addEventListener("c
 el("generate-analysis").addEventListener("click",()=>{
   const s=summarize(rows,windowSize(),reference(),symbol);
   if(hidden()||state!=="stream"||!receivedLive||!isFresh(s.last?.epoch,now())||s.n!==windowSize())return;
-  snapshot={market:MARKETS[symbol],symbol,family:el("contract-family").value,reference:reference(),last:s.last,n:s.n,outcomes:analysisRows(s,el("contract-family").value,reference()),
-    pairNote:el("contract-family").value==="riseFall"?(s.cadence===null?s.pairs+" adjacent observed quote pairs; cadence unknown.":s.pairs+" eligible "+s.cadence+"s pairs; "+s.gaps+" skipped."):null};
+  snapshot=makeSnapshot(s);
   paperMessage=snapshot.family==="match"?"Matches analysis saved. Select Lock next-tick paper trial when ready.":"Matches analysis is required for this paper simulator.";
   render();
 });
 el("paper-lock").addEventListener("click",()=>{
   const s=summarize(rows,windowSize(),reference(),symbol);
-  if(hidden()||pendingTrial||state!=="stream"||!receivedLive||!isFresh(s.last?.epoch,now())||s.n!==windowSize()||
+  if(auto.state==="running"||auto.state==="paused"||hidden()||pendingTrial||state!=="stream"||!receivedLive||!isFresh(s.last?.epoch,now())||s.n!==windowSize()||
     !snapshot||snapshot.symbol!==symbol||snapshot.reference!==reference()||snapshot.family!=="match"||el("contract-family").value!=="match")return;
   pendingTrial=lockTrial(symbol,reference(),s.last,now());
   if(!pendingTrial)paperMessage="No eligible next observation. Wait for a fresh tick.";
   render();
 });
-el("paper-reset").addEventListener("click",()=>{if(!pendingTrial){paperRecords=[];paperMessage="Session journal cleared.";render()}});
+el("auto-start").addEventListener("click",()=>{
+  const s=summarize(rows,windowSize(),reference(),symbol);
+  const fresh=!hidden()&&state==="stream"&&receivedLive&&isFresh(s.last?.epoch,now());
+  if(auto.state==="running"||pendingTrial||!autoEligible(s,fresh)||!lockTrial(symbol,reference(),s.last,now()))return;
+  if(auto.state==="paused"){
+    if(auto.config.symbol!==symbol||auto.config.digit!==reference()||auto.config.window!==windowSize()||auto.lastAnchor===s.last?.epoch)return;
+    auto.state="running";
+  }else{
+    auto={state:"running",config:Object.freeze({symbol,digit:reference(),window:windowSize()}),attempts:0,detail:"Preparing paper trial."};
+  }
+  autoLock(s);render();
+});
+el("auto-pause").addEventListener("click",()=>{
+  if(auto.state==="running"){
+    autoStop("Paused manually; any pending paper attempt is void.","paused");
+    if(auto.attempts>=AUTO_LIMIT){auto.state="complete";auto.detail="Fixed 30-attempt paper run complete."}
+    render();
+  }
+});
+el("auto-stop").addEventListener("click",()=>{autoStop("Stopped manually; any pending paper attempt is void.");render()});
+el("paper-reset").addEventListener("click",()=>{if(auto.state!=="running"&&auto.state!=="paused"&&!pendingTrial){paperRecords=[];paperMessage="Session journal cleared.";render()}});
 doc.addEventListener("visibilitychange",()=>{if(hidden())pause();else render()});
 win.addEventListener("pagehide",pause);
 win.addEventListener("pageshow",render);

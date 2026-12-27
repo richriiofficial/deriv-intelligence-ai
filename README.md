@@ -124,3 +124,16 @@ schema: data array, explicit demo/active status, numeric balance, currency,
 group and account identifier. Real/inactive records are discarded, not stored.
 Deriv lists both account types upstream; filtering is enforced by our server,
 not by a provider-level demo-only OAuth permission.
+
+### Automatic paper runner (0.7.0)
+
+The **Auto paper** navigation links to the foreground-only automatic paper runner.
+Connect public data, select a supported Volatility market, Matches, a fixed
+reference digit and rolling window. A fresh full sample with no cadence gaps
+enables Start. The runner locks one simulated next-observation Match trial at
+a time, refreshes the descriptive analysis and stops after 30 attempts (voids
+included). No automatic digit selection, account funds, stake, payout, or
+broker execution is involved. Pause and Stop void any pending attempt; resume
+requires a new anchor tick. A gap, stale/disconnected feed, hidden page or
+changed selection requires an explicit new start. The session journal labels
+automatic trials. This is not a 24/7 worker or evidence of profitable prediction.

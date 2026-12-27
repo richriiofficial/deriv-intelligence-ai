@@ -18,6 +18,7 @@
 <aside class="sidebar">
   
   <a class="nav active" href="#"><span>◫</span> Overview</a>
+  <a class="nav" href="#auto-paper"><span>▶</span> Auto paper</a>
   <a class="nav" href="#digits"><span>▦</span> Digit intelligence</a>
   <a class="nav" href="#strategies"><span>⌘</span> Strategy builder <em>SOON</em></a>
   <a class="nav" href="#simulator"><span>◷</span> Simulator</a>
@@ -31,13 +32,22 @@
     <article class="stat"><div class="stat-head">LATEST PRICE <span class="dot grey"></span></div><strong id="market-value">Awaiting ticks</strong><small id="market-meta">No market values are being fabricated</small></article>
     <article class="stat"><div class="stat-head">MODE <span class="dot green"></span></div><strong>Demo research only</strong><small>No broker order execution</small></article>
   </section>
+  <section class="panel auto-panel" id="auto-paper">
+    <div class="panel-title"><div><h2>Automatic paper runner</h2><p>Scan and record simulated next-tick Match trials automatically.</p></div><span class="tag" id="auto-state">STOPPED</span></div>
+    <div class="risk-line"><span>Broker orders / live trading</span><b class="disabled">DISABLED</b></div>
+    <div class="auto-progress"><strong id="auto-progress">0 / 30 attempts</strong><span id="auto-config">Select a Volatility market and reference digit below.</span></div>
+    <div class="paper-controls auto-controls"><button type="button" class="action" id="auto-start" disabled>Start paper run</button><button type="button" class="action secondary" id="auto-pause" disabled>Pause</button><button type="button" class="action secondary" id="auto-stop" disabled>Stop</button></div>
+    <p class="data-note" role="status" id="auto-detail">Connect the public feed and choose Matches. Requires a full continuous sample.</p>
+    <p class="data-note">30 attempts per run · fixed selected digit · no money, stake, payout or account orders. Pauses or stops on connection problems; runs only while this page is visible. Not a predictive strategy or 24/7 service.</p>
+    <a href="#digits" class="data-source">Public feed &amp; analysis ↓</a> · <a href="#journal" class="data-source">Paper journal ↓</a>
+  </section>
   <section class="panel demo-account" id="demo-account">
     <div class="panel-title"><div><h2>Deriv Demo Account</h2><p>Private account view · no order execution</p></div><span class="tag" id="demo-account-status" role="status">CHECKING SETUP</span></div>
     <strong class="demo-balance" id="demo-balance">—</strong>
     <p class="data-note" id="demo-account-detail">Checking secure account service.</p>
     <div class="paper-controls"><form method="post" action="/api/deriv-account/start"><button type="submit" class="action" id="demo-sign-in" disabled>Connect Deriv demo</button></form>
     <form method="post" action="/api/deriv-account/logout"><button type="submit" class="action secondary" id="demo-sign-out" disabled>Clear account view</button></form></div>
-    <p class="data-note">Deriv requires its trade authorization scope for account listing. This app uses it for one account read and discards the token; real accounts, orders, and transfers are not accessible here. Public data and paper trials do not need sign-in.</p>
+    <p class="data-note">Deriv requires its trade authorization scope for account listing. This app uses it for one account read and discards the token; only active demo accounts are displayed. Orders and transfers are not available here. Public data and paper trials do not need sign-in.</p>
   </section>
   <section class="panel" id="digits">
     <div class="panel-title"><div><h2>Digit Intelligence</h2><p>Public tick data · research only</p></div><span class="tag" id="digit-status">AWAITING DATA</span></div>
@@ -74,7 +84,7 @@
       <div class="risk-line"><span>Live execution</span><b class="disabled">DISABLED</b></div><div class="risk-line"><span>Order execution code</span><b class="disabled">NONE</b></div>
     </article>
   </section>
-  <footer><span>DERIV INTELLIGENCE AI · 0.6.0</span><span>Probability is not certainty. No guaranteed predictions.</span></footer>
+  <footer><span>DERIV INTELLIGENCE AI · 0.7.0</span><span>Probability is not certainty. No guaranteed predictions.</span></footer>
 </main>
 </div>
 </div>

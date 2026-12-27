@@ -160,3 +160,67 @@ test("Rise/Fall labels eligible and skipped pairs and a gap reset clears snapsho
  assert.equal(e["generate-analysis"].disabled,true);
  f.ui.dispose();
 });
+
+function autoFixture(){
+ const f=fixture(),e=f.els;
+ e["tick-window"].value="100";e["tick-window"].emit("change");
+ e["reference-digit"].value="5";e["reference-digit"].emit("change");
+ e["connect-feed"].emit("click");const s=f.sockets[0];s.emit("open");
+ f.h.history.prices=Array.from({length:100},()=>100.15);
+ f.h.history.times=Array.from({length:100},(_,i)=>f.live.tick.epoch-200+i*2);
+ s.message(f.h);s.message(f.live);
+ const tick=(quote=100.15,seconds=2)=>{f.live.tick.epoch+=seconds;f.live.tick.quote=quote;f.advance(seconds);s.message(f.live)};
+ return {...f,e,s,tick};
+}
+test("auto runner only starts with full fresh Match sample and stops at 30 attempts",()=>{
+ const empty=fixture();empty.els["auto-start"].emit("click");
+ assert.equal(empty.els["auto-state"].textContent,"STOPPED");empty.ui.dispose();
+ const {e,s,tick,ui}=autoFixture();
+ assert.equal(e["auto-start"].disabled,false);e["auto-start"].emit("click");
+ assert.equal(e["auto-state"].textContent,"RUNNING");
+ assert.equal(e["auto-progress"].textContent,"1 / 30 attempts");
+ assert.equal(e["paper-lock"].disabled,true);
+ assert.match(e["analysis-values"].textContent,/Match 5:/);
+ for(let i=0;i<30;i++)tick(i%2?100.12:100.15);
+ assert.equal(e["auto-state"].textContent,"COMPLETE");
+ assert.equal(e["auto-progress"].textContent,"30 / 30 attempts");
+ assert.equal(e["paper-settled"].textContent,"30");
+ assert.equal(e["paper-wins"].textContent,"15");
+ assert.equal(e["paper-losses"].textContent,"15");
+ assert.match(e["paper-journal"].textContent,/AUTO Match 5/);
+ tick();assert.equal(e["paper-settled"].textContent,"30");
+ assert.deepEqual(s.sent,[HISTORY_REQUEST]);ui.dispose();
+});
+test("pause voids pending attempt, prevents duplicate anchor, resumes explicitly, stops manually",()=>{
+ const {e,tick,ui}=autoFixture();e["auto-start"].emit("click");e["auto-pause"].emit("click");
+ assert.equal(e["auto-state"].textContent,"PAUSED");assert.equal(e["paper-voids"].textContent,"1");
+ assert.equal(e["auto-start"].disabled,true);e["auto-start"].emit("click");
+ assert.equal(e["auto-state"].textContent,"PAUSED");
+ tick();assert.equal(e["paper-settled"].textContent,"0");
+ assert.equal(e["auto-start"].disabled,false);e["auto-start"].emit("click");
+ assert.equal(e["auto-progress"].textContent,"2 / 30 attempts");
+ tick();e["auto-stop"].emit("click");assert.equal(e["auto-state"].textContent,"STOPPED");
+ assert.equal(e["paper-voids"].textContent,"2");tick();
+ assert.equal(e["paper-settled"].textContent,"1");ui.dispose();
+});
+test("missing next observation ends auto run without rearming",()=>{
+ const {e,tick,ui}=autoFixture();e["auto-start"].emit("click");tick(100.15,4);
+ assert.equal(e["auto-state"].textContent,"STOPPED");
+ assert.equal(e["paper-voids"].textContent,"1");
+ assert.equal(e["paper-settled"].textContent,"0");assert.equal(e["auto-start"].disabled,true);tick();
+ assert.equal(e["auto-progress"].textContent,"1 / 30 attempts");ui.dispose();
+});
+test("auto run stops on hidden tab and selection changes",()=>{
+ const f=autoFixture();f.e["auto-start"].emit("click");f.doc.visibilityState="hidden";f.doc.emit("visibilitychange");
+ assert.equal(f.e["auto-state"].textContent,"STOPPED");assert.equal(f.e["paper-voids"].textContent,"1");
+ f.tick();assert.equal(f.e["paper-settled"].textContent,"0");f.ui.dispose();
+ const g=autoFixture();g.e["auto-start"].emit("click");g.e["reference-digit"].value="3";g.e["reference-digit"].emit("change");
+ assert.equal(g.e["auto-state"].textContent,"STOPPED");
+ assert.equal(g.e["paper-voids"].textContent,"1");g.tick();
+ assert.equal(g.e["paper-settled"].textContent,"0");g.ui.dispose();
+});
+test("non-Match or unsupported market cannot start automatic runner",()=>{
+ const f=autoFixture();f.e["contract-family"].value="parity";f.e["contract-family"].emit("change");
+ assert.equal(f.e["auto-start"].disabled,true);f.e["auto-start"].emit("click");
+ assert.equal(f.e["auto-state"].textContent,"STOPPED");f.ui.dispose();
+});

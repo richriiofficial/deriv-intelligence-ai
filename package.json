@@ -1,11 +1,12 @@
 {
   "name": "deriv-intelligence-ai",
-  "version": "0.1.0",
+  "version": "0.7.0",
   "private": true,
   "type": "module",
   "scripts": {
     "build": "vite build",
-    "dev": "vite"
+    "dev": "vite",
+    "test": "node --test tests/*.test.js"
   },
   "devDependencies": {
     "vite": "^6.0.0"

@@ -1,5 +1,6 @@
 import {PUBLIC_URL, MARKETS, SYMBOL, isMarket, historyRequest, analysisRows, parseHistory, parseTick,
   appendTick, summarize, isFresh} from "./digits.js";
+import {paperSupported,lockTrial,settleTrial,voidTrial,paperStats} from "./paper.js";
 
 export function initDashboard({doc=globalThis.document, win=globalThis.window, 
   Socket=globalThis.WebSocket, now=()=>Date.now()/1000, timers=globalThis}={}) {
@@ -14,10 +15,16 @@ let socket=null, rows=[], subscriptionId=null, pip=null, receivedLive=false;
 let state="idle", detail="Connect to request public Volatility 100 tick history.", rejected=0, timer=null, generation=0;
 let symbol=isMarket(el("market-symbol").value)?el("market-symbol").value:SYMBOL;
 let snapshot=null;
+let pendingTrial=null,paperRecords=[],paperMessage="Generate a fresh Matches analysis to enable a paper trial.";
 const windowSize=()=>Number(el("tick-window").value);
 const reference=()=>Number(el("reference-digit").value);
 const pct=(c,n)=>n===0?"—":(100*c/n).toFixed(1)+"%";
 const timestamp=t=>t?new Date(t.epoch*1000).toISOString().replace("T"," ").replace(".000Z"," UTC"):"—";
+function recordPaper(result){
+  if(!result)return;
+  paperRecords=[...paperRecords,result].slice(-200);pendingTrial=null;
+  paperMessage=result.outcome+" — "+result.reason;
+}
 function render(){
   const s=summarize(rows,windowSize(),reference());
   const fresh=state==="stream" && receivedLive && isFresh(s.last?.epoch,now());
@@ -43,6 +50,22 @@ function render(){
   el("connect-feed").disabled=state==="connecting"||state==="history"||(state==="stream"&&fresh);
   el("disconnect-feed").disabled=!socket;
   el("generate-analysis").disabled=!fresh||s.n!==windowSize();
+  if(pendingTrial&&now()>pendingTrial.expectedUTC+5)recordPaper(voidTrial(pendingTrial,"Expected next observation timed out"));
+  const matchReady=!!snapshot&&snapshot.family==="match"&&snapshot.symbol===symbol&&snapshot.reference===reference()
+    &&el("contract-family").value==="match"&&fresh&&s.n===windowSize()&&paperSupported(symbol);
+  const canLock=matchReady&&!pendingTrial&&!!lockTrial(symbol,reference(),s.last,now());
+  el("paper-lock").disabled=!canLock;
+  el("paper-reset").disabled=!!pendingTrial||!paperRecords.length;
+  const ps=paperStats(paperRecords);
+  el("paper-settled").textContent=String(ps.n);el("paper-wins").textContent=String(ps.wins);
+  el("paper-losses").textContent=String(ps.losses);el("paper-voids").textContent=String(ps.voids);
+  el("paper-rate").textContent=pct(ps.wins,ps.n);
+  el("paper-status").textContent=pendingTrial
+    ? "PAPER TRIAL LOCKED: "+MARKETS[pendingTrial.symbol]+" · Match "+pendingTrial.digit+" · awaiting exact next observation."
+    : !paperSupported(symbol)?"This market's tick cadence is not modelled; paper trials disabled.":paperMessage;
+  el("paper-journal").textContent=paperRecords.length?paperRecords.slice(-20).reverse().map(r=>
+    new Date(r.lockedAt*1000).toISOString()+" | "+r.symbol+" | Match "+r.digit+" | "+r.outcome+
+    (r.observedDigit===null?"":" (observed "+r.observedDigit+")")+" | "+r.reason).join("\n"):"No trials recorded.";
   el("recent-digits").textContent=s.recent.length?s.recent.join("  ·  "):"—";
   if(snapshot){
     el("analysis-summary").textContent=snapshot.market+" | historical snapshot through "+timestamp(snapshot.last)+" | "+snapshot.n+" ticks. Not a next-tick forecast.";
@@ -59,6 +82,7 @@ function render(){
   });
 }
 function clearConnection(){
+  if(pendingTrial)recordPaper(voidTrial(pendingTrial));
   generation++;timers.clearTimeout(timer);timer=null;
   const old=socket;socket=null;
   if(old){try{old.close()}catch{}}
@@ -104,6 +128,7 @@ function connect(){
     const next=appendTick(rows,tick);
     if(!next.accepted){rejected++;render();return}
     rows=next.rows;receivedLive=true;state="stream";
+    if(pendingTrial){const result=settleTrial(pendingTrial,symbol,tick,now());if(result)recordPaper(result)}
     detail=next.gap?"Detected a connection gap; restarted the observed sample.":"Receiving observed ticks from Deriv; no broker account connected.";
     deadline(20000,"No new valid tick for 20 seconds. Reconnect for fresh history.");
     render();
@@ -130,9 +155,19 @@ el("market-symbol").addEventListener("change",()=>{
 el("generate-analysis").addEventListener("click",()=>{
   const s=summarize(rows,windowSize(),reference());
   if(state!=="stream"||!receivedLive||!isFresh(s.last?.epoch,now())||s.n!==windowSize())return;
-  snapshot={market:MARKETS[symbol],last:s.last,n:s.n,outcomes:analysisRows(s,el("contract-family").value,reference())};
+  snapshot={market:MARKETS[symbol],symbol,family:el("contract-family").value,reference:reference(),last:s.last,n:s.n,outcomes:analysisRows(s,el("contract-family").value,reference())};
+  paperMessage=snapshot.family==="match"?"Matches analysis saved. Select Lock next-tick paper trial when ready.":"Matches analysis is required for this paper simulator.";
   render();
 });
+el("paper-lock").addEventListener("click",()=>{
+  const s=summarize(rows,windowSize(),reference());
+  if(pendingTrial||state!=="stream"||!receivedLive||!isFresh(s.last?.epoch,now())||s.n!==windowSize()||
+    !snapshot||snapshot.symbol!==symbol||snapshot.reference!==reference()||snapshot.family!=="match"||el("contract-family").value!=="match")return;
+  pendingTrial=lockTrial(symbol,reference(),s.last,now());
+  if(!pendingTrial)paperMessage="No eligible next observation. Wait for a fresh tick.";
+  render();
+});
+el("paper-reset").addEventListener("click",()=>{if(!pendingTrial){paperRecords=[];paperMessage="Session journal cleared.";render()}});
 win.addEventListener("pagehide",()=>{if(socket)disconnect()});
 win.addEventListener("online",render);
 win.addEventListener("offline",()=>{if(socket)fail("Internet disconnected. Reconnect when online.")});

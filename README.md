@@ -47,3 +47,14 @@ for the selected contract family: even/odd, over/under/equal, match/differ,
 or consecutive rise/fall/unchanged. The rise/fall denominator is adjacent
 pairs, not ticks. No artificial confidence scores, bets, stake sizing, order
 execution, or proprietary implementation are included.
+
+## Video-inspired paper Match simulator (0.4.0)
+A manual paper trial locks the chosen digit and last observed timestamp before
+the expected next 1s/2s Volatility tick. Matches research must have a fresh,
+full sample. No stake, payout, order messages, automatic real trades, broker
+login or Martingale. A missed, late, wrong-market or interrupted tick voids
+rather than inventing an outcome. The session-only journal keeps the last 200
+trials (shows 20) and separates settled wins/losses from voids. A single paper
+win is not evidence of predictive edge, and results do not represent broker
+contract execution or actual P&L. Boom/Crash paper trials are disabled until
+their cadence is modelled.

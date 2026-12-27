@@ -64,3 +64,29 @@ test("snapshot requires fresh full sample and switching symbols invalidates old 
  assert.equal(s2.sent[0].ticks_history,"1HZ10V");
  s.message(f.live);assert.equal(e["sample-n"].textContent,"0 / 100 observed");f.ui.dispose();
 });
+
+test("paper match is locked before next tick, settles once, voids on switch",()=>{
+ const f=fixture(),e=f.els;
+ e["tick-window"].value="100";e["tick-window"].emit("change");
+ e["connect-feed"].emit("click");const s=f.sockets[0];s.emit("open");
+ f.h.history.prices=Array.from({length:100},()=>100.15);
+ f.h.history.times=Array.from({length:100},(_,i)=>f.live.tick.epoch-200+i*2);
+ s.message(f.h);s.message(f.live);
+ assert.equal(e["paper-lock"].disabled,true);
+ e["reference-digit"].value="5";e["reference-digit"].emit("change");
+ e["generate-analysis"].emit("click");
+ assert.equal(e["paper-lock"].disabled,false);
+ e["paper-lock"].emit("click");assert.match(e["paper-status"].textContent,/PAPER TRIAL LOCKED/);
+ assert.equal(e["paper-lock"].disabled,true);
+ // Reference selection during the trial does not edit the locked value.
+ e["reference-digit"].value="2";e["reference-digit"].emit("change");
+ f.live.tick.epoch+=2;f.live.tick.quote=100.15;f.advance(2);s.message(f.live);
+ assert.equal(e["paper-wins"].textContent,"1");assert.equal(e["paper-settled"].textContent,"1");
+ assert.match(e["paper-journal"].textContent,/Match 5 \| WIN/);
+ s.message(f.live);assert.equal(e["paper-wins"].textContent,"1");
+ e["generate-analysis"].emit("click");e["paper-lock"].emit("click");
+ assert.match(e["paper-status"].textContent,/PAPER TRIAL LOCKED/);
+ e["market-symbol"].value="1HZ10V";e["market-symbol"].emit("change");
+ assert.equal(e["paper-voids"].textContent,"1");assert.equal(e["paper-rate"].textContent,"100.0%");
+ assert.match(e["paper-journal"].textContent,/Match 2 \| VOID/);f.ui.dispose();
+});

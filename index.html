@@ -20,9 +20,9 @@
   <a class="nav active" href="#"><span>◫</span> Overview</a>
   <a class="nav" href="#digits"><span>▦</span> Digit intelligence</a>
   <a class="nav" href="#strategies"><span>⌘</span> Strategy builder <em>SOON</em></a>
-  <a class="nav" href="#simulator"><span>◷</span> Simulator <em>SOON</em></a>
-  <a class="nav" href="#journal"><span>▤</span> Prediction journal <em>SOON</em></a>
-  <div class="side-bottom"><div class="side-label">SYSTEM</div><div class="system-state"><i></i><span>Core workspace online</span></div><p>Milestone 2 · Tick research</p><small>Build 0.3.0</small></div>
+  <a class="nav" href="#simulator"><span>◷</span> Simulator</a>
+  <a class="nav" href="#journal"><span>▤</span> Paper journal</a>
+  <div class="side-bottom"><div class="side-label">SYSTEM</div><div class="system-state"><i></i><span>Core workspace online</span></div><p>Milestone 2 · Tick research</p><small>Build 0.4.0</small></div>
 </aside>
 <main>
   <section class="welcome"><div><div class="eyebrow">INTELLIGENCE FIRST. EXECUTION SECOND.</div><h1>See the numbers.<br><span>Question the pattern.</span></h1><p>A disciplined workspace for Deriv digit-market research, probability testing and demo strategy development.</p></div><div class="welcome-art"><div class="orb"></div><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><span class="art-label">DATA / EVIDENCE / CONTROL</span></div></section>
@@ -58,7 +58,13 @@
   </section>
   <section class="lower-grid">
     <article class="panel" id="strategies"><div class="eyebrow">MODULE 02</div><h2>Strategy workspace</h2><p class="muted">Blockly-style visual strategy building is planned after the market-data foundation.</p><div class="placeholder"><span>＋</span> Strategy canvas not active yet</div></article>
-    <article class="panel" id="simulator"><div class="eyebrow">MODULE 03</div><h2>Risk & simulation</h2><p class="muted">Demo-only controls will test logic without placing real-money trades.</p><div class="risk-line"><span>Live execution</span><b class="disabled">DISABLED</b></div><div class="risk-line"><span>Order permissions</span><b class="disabled">NONE</b></div><div class="risk-line"><span>Prediction logging</span><b class="planned">PLANNED</b></div></article>
+    <article class="panel" id="simulator"><div class="eyebrow">MODULE 03</div><h2>Paper Match simulator</h2><p class="muted">Lock your selected digit before the next tick. Only supported Volatility 1s/2s markets; no stake, payout, account or broker order.</p>
+      <div class="paper-controls"><button class="action" id="paper-lock" disabled>Lock next-tick paper trial</button><button class="action secondary" id="paper-reset" disabled>Clear session journal</button></div>
+      <div id="paper-status" class="data-note" role="status">Generate a fresh Matches analysis to enable a paper trial.</div>
+      <div class="paper-metrics"><div><small>SETTLED</small><b id="paper-settled">0</b></div><div><small>WIN</small><b id="paper-wins">0</b></div><div><small>LOSS</small><b id="paper-losses">0</b></div><div><small>VOID</small><b id="paper-voids">0</b></div><div><small>OBSERVED HIT RATE</small><b id="paper-rate">—</b></div></div>
+      <div id="journal"><h3>Session paper journal</h3><p class="muted">Last 20 of up to 200 trials, newest first. Browser session only. Voids excluded from hit rate. No result is a live contract fill.</p><pre id="paper-journal" class="paper-journal">No trials recorded.</pre></div>
+      <div class="risk-line"><span>Live execution</span><b class="disabled">DISABLED</b></div><div class="risk-line"><span>Order permissions</span><b class="disabled">NONE</b></div>
+    </article>
   </section>
   <footer><span>DERIV INTELLIGENCE AI <b>·</b> MILESTONE 2</span><span>Probability is not certainty. No guaranteed predictions.</span></footer>
 </main>

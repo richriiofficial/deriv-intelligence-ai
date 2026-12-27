@@ -13,6 +13,8 @@ function fixture(options={}){
  let current=t;const calls=[];
  const fetcher=async(url,opts)=>{
    calls.push({url,opts});if(options.reject)throw new Error("provider internal error secret");
+   if(url==="https://auth.deriv.com/oauth2/token"&&options.tokenError)return new Response(JSON.stringify(options.tokenError),{status:400});
+   if(url==="https://api.derivws.com/trading/v1/options/accounts"&&options.accountError)return new Response(JSON.stringify({error:"private-provider-error"}),{status:options.accountError});
    if(url==="https://auth.deriv.com/oauth2/token")return new Response(JSON.stringify({access_token:"test-never-persisted",token_type:"Bearer",scope:options.scope??"trade",refresh_token:"test-never-persisted-refresh"}));
    if(url==="https://api.derivws.com/trading/v1/options/accounts")return new Response(JSON.stringify(options.body??example));
    throw new Error("unexpected URL");
@@ -103,7 +105,7 @@ test("cancel clears flow, provider errors generic and never disclosed",async()=>
  assert.equal((await f.invoke("status",{headers:{cookie:viewCookie(cancel)}})).json().status,"sign_in_cancelled");
  const g=fixture({reject:true}),r=await callback(g,await start(g));
  const state=await g.invoke("status",{headers:{cookie:viewCookie(r)}});
- assert.equal(state.json().status,"sign_in_failed");assert.doesNotMatch(state.body,/secret|token/);
+ assert.equal(state.json().status,"sign_in_failed");assert.equal(state.json().diagnostic,"token_network");assert.doesNotMatch(state.body,/secret|access_token|refresh_token|provider internal error|test-never-persisted/);
 });
 test("unexpected broader granted scope stops before account query",async()=>{
  const f=fixture({scope:"trade payment"}),r=await callback(f,await start(f));
@@ -148,4 +150,45 @@ test("account panel fails closed when unconfigured and displays only valid fresh
  initDemoAccount({doc,win,fetcher,timers,now:()=>dt});await new Promise(setImmediate);
  assert.equal(elements["demo-account-status"].textContent,"DEMO SNAPSHOT");assert.match(elements["demo-balance"].textContent,/9,865.47 USD/);
  dt+=600;tick();assert.equal(elements["demo-balance"].textContent,"—");assert.equal(elements["demo-sign-in"].disabled,false);
+});
+
+test("diagnostics distinguish missing session, mismatched state, missing code, and known provider stages",async()=>{
+ const missing=fixture(),m=await missing.invoke("callback",{url:"/api/deriv-account/callback?code=test-code"});
+ assert.equal((await missing.invoke("status",{headers:{cookie:viewCookie(m)}})).json().diagnostic,"session_missing");
+ const mismatch=fixture(),s=await start(mismatch),sm=await callback(mismatch,s,{state:"bad"});
+ assert.equal((await mismatch.invoke("status",{headers:{cookie:viewCookie(sm)}})).json().diagnostic,"state_mismatch");
+ assert.equal(mismatch.calls.length,0);
+ const noCode=fixture(),n=await start(noCode),nc=await callback(noCode,n,{code:""});
+ assert.equal((await noCode.invoke("status",{headers:{cookie:viewCookie(nc)}})).json().diagnostic,"code_missing");
+ for(const [options,expected,calls] of [
+   [{tokenError:{error:"invalid_client",error_description:"private-provider-error"}},"token_invalid_client",1],
+   [{tokenError:{error:"invalid_grant",error_description:"private-provider-error"}},"token_invalid_grant",1],
+   [{tokenError:{error:"private-provider-error"}},"token_http_400",1],
+   [{scope:"trade payment"},"token_unexpected_scope",1],
+   [{accountError:403},"accounts_http_403",2],
+   [{body:{data:[{...example.data[1],balance:null}]}},"account_format",2]
+ ]){
+   const f=fixture(options),r=await callback(f,await start(f));
+   const result=await f.invoke("status",{headers:{cookie:viewCookie(r)}});
+   assert.equal(result.json().diagnostic,expected);
+   assert.equal(f.calls.length,calls);assert.deepEqual(result.json().accounts,[]);
+   assert.doesNotMatch(result.body,/private-provider-error|test-never-persisted|test-code|DEMO1234/);
+   assert.doesNotMatch(JSON.stringify(r.headers),/private-provider-error|test-never-persisted|test-code|DEMO1234/);
+ }
+});
+
+test("account UI exposes only recognized safe diagnosis labels",async()=>{
+ const ids=["demo-account","demo-sign-in","demo-sign-out","demo-balance","demo-account-status","demo-account-detail"];
+ const elements=Object.fromEntries(ids.map(k=>[k,{textContent:"",disabled:false}]));
+ const doc={getElementById:id=>elements[id],addEventListener(){}},win={addEventListener(){}},timers={setInterval(){}};
+ for(const diagnostic of ["session_missing","token_invalid_client","accounts_http_403","private-provider-error"]){
+   const fetcher=async()=>({ok:true,json:async()=>({status:"sign_in_failed",diagnostic})});
+   initDemoAccount({doc,win,fetcher,timers,now:()=>t});
+   await new Promise(setImmediate);
+   const detail=elements["demo-account-detail"].textContent;
+   if(diagnostic==="private-provider-error")assert.doesNotMatch(detail,/private-provider-error/);
+   else assert.ok(detail.includes(diagnostic));
+   assert.equal(elements["demo-balance"].textContent,"—");
+   assert.equal(elements["demo-sign-in"].disabled,false);
+ }
 });

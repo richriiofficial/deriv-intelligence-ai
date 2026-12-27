@@ -74,9 +74,9 @@ function redirect(res,url,cookies){
   if(cookies)res.setHeader("Set-Cookie",cookies);
   res.end();
 }
-function snapshotRedirect(res,cfg,now,status,accounts=[]){
+function snapshotRedirect(res,cfg,now,status,accounts=[],diagnostic=null){
   // Only masked demo data, never the token or raw account response, is sealed.
-  const snap=seal({status,accounts,asOf:now,exp:now+VIEW_TTL},cfg.key,VIEW_COOKIE);
+  const snap=seal({status,accounts,asOf:now,exp:now+VIEW_TTL,...(diagnostic?{diagnostic}:{})},cfg.key,VIEW_COOKIE);
   redirect(res,cfg.origin+"/#demo-account",[clear(FLOW_COOKIE),cookie(VIEW_COOKIE,snap,VIEW_TTL)]);
 }
 export function extractDemoAccounts(body){
@@ -96,13 +96,25 @@ export function extractDemoAccounts(body){
   if(demos.length>5)throw new Error("too_many_demo_accounts");
   return demos;
 }
+// Only a fixed stage/category is returned, never provider text, URLs or credentials.
+class ReadFailure extends Error {
+  constructor(category){super("provider_request_failed");this.category=category}
+}
 async function readJson(fetcher,url,opts){
   const response=await fetcher(url,{...opts,redirect:"error",cache:"no-store",signal:AbortSignal.timeout(10000)});
-  if(!response.ok)throw new Error("provider_rejected");
-  // Bound provider payloads before parsing. This also avoids logging raw errors.
+  // Bound payloads; only known OAuth error names or selected HTTP status
+  // categories are retained. No response body is returned to the browser.
   const payload=await response.text();
-  if(payload.length>500000)throw new Error("provider_response_too_large");
-  return JSON.parse(payload);
+  if(payload.length>500000)throw new ReadFailure("response_format");
+  if(!response.ok){
+    if(url===TOKEN_URL){
+      let e;try{e=JSON.parse(payload)?.error}catch{}
+      if(["invalid_client","invalid_grant","invalid_scope","unauthorized_client"].includes(e))throw new ReadFailure(e);
+    }
+    throw new ReadFailure([400,401,403,404,429,500,502,503,504].includes(response.status)?"http_"+response.status:"http_other");
+  }
+  try{return JSON.parse(payload)}catch{throw new ReadFailure("response_format")}
+
 }
 export function createDemoHandler(action,{env=process.env,fetcher=globalThis.fetch,now=nowSeconds}={}){
   return async function handle(req,res){
@@ -117,7 +129,7 @@ export function createDemoHandler(action,{env=process.env,fetcher=globalThis.fet
     if(action==="status"){
       const snap=unseal(getCookie(req,VIEW_COOKIE),cfg.key,VIEW_COOKIE,ts);
       if(!snap)return json(res,200,{status:"signed_out"});
-      return json(res,200,{status:snap.status,accounts:snap.accounts,asOf:snap.asOf,expiresAt:snap.exp});
+      return json(res,200,{status:snap.status,accounts:snap.accounts,asOf:snap.asOf,expiresAt:snap.exp,...(snap.diagnostic?{diagnostic:snap.diagnostic}:{})});
     }
     if(action==="logout")return redirect(res,cfg.origin+"/#demo-account",[clear(FLOW_COOKIE),clear(VIEW_COOKIE)]);
     if(action==="start"){
@@ -131,25 +143,33 @@ export function createDemoHandler(action,{env=process.env,fetcher=globalThis.fet
     }
     // Callback: fail closed on absent, duplicate, expired, or mismatched state.
     // Query data is not reflected. The authorization code is single-use at Deriv.
-    let params;try{params=new URL(req.url,cfg.origin).searchParams}catch{return snapshotRedirect(res,cfg,ts,"sign_in_failed")}
+    let params;try{params=new URL(req.url,cfg.origin).searchParams}catch{return snapshotRedirect(res,cfg,ts,"sign_in_failed",[],"callback_invalid")}
     const flow=unseal(getCookie(req,FLOW_COOKIE),cfg.key,FLOW_COOKIE,ts);
     const state=params.get("state"),code=params.get("code");
-    if(!flow||params.getAll("state").length!==1||!equal(flow.state,state))return snapshotRedirect(res,cfg,ts,"sign_in_failed");
+    if(!flow)return snapshotRedirect(res,cfg,ts,"sign_in_failed",[],"session_missing");
+    if(params.getAll("state").length!==1||!equal(flow.state,state))return snapshotRedirect(res,cfg,ts,"sign_in_failed",[],"state_mismatch");
     if(params.has("error"))return snapshotRedirect(res,cfg,ts,"sign_in_cancelled");
     if(params.getAll("code").length!==1||typeof code!=="string"||code.length<1||code.length>4096||/[\x00-\x20\x7f]/.test(code))
-      return snapshotRedirect(res,cfg,ts,"sign_in_failed");
+      return snapshotRedirect(res,cfg,ts,"sign_in_failed",[],"code_missing");
+    let stage="token",token;
     try{
-      const token=await readJson(fetcher,TOKEN_URL,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded","Accept":"application/json"},
+      token=await readJson(fetcher,TOKEN_URL,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded","Accept":"application/json"},
         body:new URLSearchParams({grant_type:"authorization_code",client_id:cfg.clientId,code,code_verifier:flow.verifier,redirect_uri:cfg.callback})});
       if(!token||typeof token.access_token!=="string"||token.access_token.length<1||token.access_token.length>16384||/\s/.test(token.access_token)
-        ||typeof token.token_type!=="string"||token.token_type.toLowerCase()!=="bearer"
-        ||(token.scope!==undefined&&token.scope!=="trade"))throw new Error("invalid_token");
+        ||typeof token.token_type!=="string"||token.token_type.toLowerCase()!=="bearer")throw new ReadFailure("response_format");
+      if(token.scope!==undefined&&token.scope!=="trade")throw new ReadFailure("unexpected_scope");
+      stage="accounts";
       const data=await readJson(fetcher,ACCOUNTS_URL,{method:"GET",headers:{Authorization:"Bearer "+token.access_token,Accept:"application/json"}});
       // Drop the credential immediately after the only provider read, including
       // the refresh token if the provider ever returns one. Nothing is persisted.
       delete token.access_token;delete token.refresh_token;
-      const demos=extractDemoAccounts(data);
+      stage="account_format";const demos=extractDemoAccounts(data);
       return snapshotRedirect(res,cfg,now(),demos.length?"demo_snapshot":"no_demo",demos);
-    }catch{return snapshotRedirect(res,cfg,now(),"sign_in_failed")}
+    }catch(e){
+      const diagnostic=stage==="account_format"?"account_format":stage+"_"+(e instanceof ReadFailure?e.category:"network");
+      return snapshotRedirect(res,cfg,now(),"sign_in_failed",[],diagnostic);
+    }finally{
+      if(token&&typeof token==="object"){delete token.access_token;delete token.refresh_token}
+    }
   };
 }

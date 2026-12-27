@@ -27,6 +27,31 @@ export function initDemoAccount({doc=globalThis.document,win=globalThis.window,f
       unavailable:["UNAVAILABLE","Account service unavailable. Public market data remains separate."]
     };
     [status.textContent,info.textContent]=copy[state]??copy.unavailable;
+    if(state==="sign_in_failed"){
+      const diagnostics={
+        session_missing:"Login session expired or was not retained. Open this dashboard in Safari, start again and finish in the same tab within five minutes.",
+        state_mismatch:"Login session could not be verified. Clear account view and start again in the same tab.",
+        callback_invalid:"The returned login request was invalid.",
+        code_missing:"Deriv did not return a valid authorization code.",
+        token_invalid_client:"Deriv rejected the registered OAuth client. Check the application type and ID.",
+        token_unauthorized_client:"Deriv did not authorize this client for code exchange.",
+        token_invalid_grant:"Deriv rejected or expired the authorization code. Start a new login once.",
+        token_invalid_scope:"Deriv rejected the requested permission.",
+        token_unexpected_scope:"Deriv returned unexpected permissions. Account access was stopped.",
+        token_response_format:"The authorization response did not match the expected format.",
+        token_network:"The authorization service could not be reached.",
+        accounts_response_format:"The account service returned an unexpected response.",
+        accounts_network:"The Deriv account service could not be reached.",
+        accounts_http_401:"Deriv rejected the account authorization.",
+        accounts_http_403:"Deriv denied account-list access.",
+        accounts_http_404:"Deriv could not find the Options account service or account.",
+        account_format:"The returned demo account records did not match the required schema."
+      };
+      const code=data?.diagnostic;
+      const knownHttp=typeof code==="string"&&/^(token|accounts)_http_(400|401|403|404|429|500|502|503|504|other)$/.test(code);
+      if(typeof code==="string"&&Object.hasOwn(diagnostics,code))info.textContent=diagnostics[code]+" ("+code+")";
+      else if(knownHttp)info.textContent="Deriv returned an account or authorization service error ("+code+").";
+    }
     sign.disabled=!["signed_out","no_demo","sign_in_cancelled","sign_in_failed"].includes(state);
     logout.disabled=!["no_demo","sign_in_cancelled","sign_in_failed"].includes(state);
   }

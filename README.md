@@ -137,3 +137,9 @@ broker execution is involved. Pause and Stop void any pending attempt; resume
 requires a new anchor tick. A gap, stale/disconnected feed, hidden page or
 changed selection requires an explicit new start. The session journal labels
 automatic trials. This is not a 24/7 worker or evidence of profitable prediction.
+
+If first sign-in fails, the private account panel displays an allowlisted
+diagnosis (session, state, code, token exchange, or account read). It never
+displays or logs raw provider error descriptions, tokens, codes, or account
+payloads. Keep the same protected browser tab during the five-minute OAuth
+flow. A failed check does not enable broker execution or alter public paper mode.
